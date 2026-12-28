@@ -1,0 +1,24 @@
+name: NorthStar-CAE CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-gates:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show CPU & Compiler
+        run: |
+          lscpu | head -n 20
+          g++ --version
+
+      - name: Run All 4 Engineering Gates
+        run: |
+          chmod +x scripts/run_all_gates.sh
+          ./scripts/run_all_gates.sh
