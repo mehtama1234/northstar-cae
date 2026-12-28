@@ -5,32 +5,40 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 mkdir -p build results
+export OMP_WAIT_POLICY=PASSIVE
 
 echo "========================================================================"
-echo " NorthStar-CAE v1.0.0 — Full Hardware-Verified Engineering Gate Suite"
+echo " NorthStar-CAE v2.0.0 — Full Hardware-Verified Engineering Gate Suite"
 echo "========================================================================"
 
 echo ""
-echo "[GATE 1] Verifying Frozen FP64 Physics Oracle SHA-256..."
+echo "[GATE 1] Verifying Frozen v1 & v2 FP64 Physics Oracle SHA-256..."
 sha256sum -c ORACLE.sha256
+sha256sum -c ORACLE_V2.sha256
 
 echo ""
-echo "[GATE 2] Compiling with -O3 -march=native -fopenmp -Wall -Wextra -Werror (0 warnings) & running adversarial oracle tests..."
+echo "[GATE 2] Compiling with -O3 -march=native -fopenmp -Wall -Wextra -Werror (0 warnings) & running v1 + v2 adversarial oracle tests..."
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle
 ./build/test_oracle
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v2_oracle.cpp -o build/test_v2_oracle
+./build/test_v2_oracle
 
 echo ""
-echo "[GATE 3] Compiling & running full Multiphysics CAE + Adjoint Topology Optimization silicon benchmark..."
+echo "[GATE 3] Compiling & running full v1 + v2 Multiphysics CAE silicon benchmarks..."
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae.cpp -o build/bench_cae
 ./build/bench_cae
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae_v2.cpp -o build/bench_cae_v2
+./build/bench_cae_v2
 
 python3 - <<'PY'
-import json, sys
+import json
+
+# Audit v1 results
 with open("results/cae_v1_results.json", "r", encoding="utf-8") as f:
-    d = json.load(f)
-assert d["measured_on_silicon"] is True
-assert d["gpu_measured"] is False
-for row in d["thermal_solver_benchmarks"]:
+    d1 = json.load(f)
+assert d1["measured_on_silicon"] is True
+assert d1["gpu_measured"] is False
+for row in d1["thermal_solver_benchmarks"]:
     for key in ("v0_scalar_sor", "v1_avx2_rb_sor", "v2_avx2_multigrid"):
         s = row[key]
         assert s["oracle_pass"] is True, f"{row['grid']} {key} oracle failed"
@@ -39,36 +47,87 @@ for row in d["thermal_solver_benchmarks"]:
     if row["nodes"] >= 257 * 257:
         assert row["v2_avx2_multigrid"]["speedup_vs_v0"] >= 10.0
 
-th = d["thermal_topology_opt"]
+th = d1["thermal_topology_opt"]
 assert th["oracle_pass"] is True and th["fd_sensitivity_pass"] is True
-assert th["residual_inf"] < 1e-12
-assert th["energy_balance_rel_err"] < 1e-11
+assert th["residual_inf"] < 1e-12 and th["energy_balance_rel_err"] < 1e-11
 assert th["fd_sensitivity_max_rel_err"] < 1e-5
 assert th["final_vol_frac"] <= th["target_vol_frac"] + 1e-6
 
-st = d["structural_mbb_topology_opt"]
+st = d1["structural_mbb_topology_opt"]
 assert st["oracle_pass"] is True and st["fd_sensitivity_pass"] is True
-assert st["residual_inf"] < 1e-10
-assert st["fd_sensitivity_max_rel_err"] < 1e-5
+assert st["residual_inf"] < 1e-10 and st["fd_sensitivity_max_rel_err"] < 1e-5
 assert st["final_vol_frac"] <= st["target_vol_frac"] + 1e-6
 assert st["final_compliance"] < st["initial_compliance"] * 0.5
-print("[GATE 3 JSON AUDIT] results/cae_v1_results.json verified against all physics & speedup contracts.")
+
+# Audit v2 results
+with open("results/cae_v2_results.json", "r", encoding="utf-8") as f:
+    d2 = json.load(f)
+assert d2["version"] == "2.0.0"
+assert d2["measured_on_silicon"] is True
+assert d2["gpu_measured"] is False
+
+cfd = d2["cfd_lid_cavity"]
+assert cfd["oracle_pass"] is True
+assert cfd["max_div_all_steps"] < 1e-11
+assert cfd["final_div_inf"] < 1e-12
+assert cfd["bc_normal_err"] < 1e-12
+assert cfd["mom_u_inf"] < 1e-5 and cfd["mom_v_inf"] < 1e-5
+assert abs(cfd["u_centerline_min"] - (-0.21090)) < 0.015
+assert abs(cfd["vortex_x"] - 0.6172) < 0.03 and abs(cfd["vortex_y"] - 0.7344) < 0.03
+
+for row in d2["thermal_3d_benchmarks"]:
+    for key in ("v0_3d_sor", "v5_3d_multigrid"):
+        s = row[key]
+        assert s["oracle_pass"] is True, f"3D {row['grid']} {key} oracle failed"
+        assert s["residual_inf"] < 1e-12, f"3D {row['grid']} {key} residual >= 1e-12"
+        assert s["energy_balance_rel_err"] < 1e-11, f"3D {row['grid']} {key} energy balance >= 1e-11"
+    if row["nodes"] >= 65 ** 3:
+        assert row["v5_3d_multigrid"]["speedup_vs_v0"] >= 20.0, "65^3 speedup < 20x"
+
+mod = d2["structural_modal"]
+for key in ("uniform_mbb", "optimized_mbb"):
+    m = mod[key]
+    assert m["oracle_pass"] is True
+    assert m["max_eigen_rel_res"] < 1e-9
+    assert m["max_rayleigh_rel_err"] < 1e-9
+    assert m["max_ortho_err"] < 1e-9
+assert mod["optimized_mbb"]["angular_frequencies"][0] > mod["uniform_mbb"]["angular_frequencies"][0]
+assert mod["omega1_gain_pct"] > 0.0
+
+print("[GATE 3 JSON AUDIT] results/cae_v1_results.json & results/cae_v2_results.json verified against all physics & speedup contracts.")
 PY
+
 python3 scripts/build_site.py
+python3 - <<'PY'
+html = open("site/index.html", "r", encoding="utf-8").read()
+assert "http://" not in html and "https://" not in html, "Zero-CDN violation in site/index.html!"
+assert "NorthStar-CAE v2.0.0" in html
+print("[GATE 3 DASHBOARD AUDIT] site/index.html verified Zero-CDN self-contained.")
+PY
 
 echo ""
-echo "[GATE 4] ASan + UBSan Sanitizer Audit on test_oracle & bench_cae --smoke..."
+echo "[GATE 4] ASan + UBSan Sanitizer Audit on v1 + v2 oracle tests & smoke benchmarks..."
 g++ -std=c++20 -O2 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer \
     -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle_asan
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
     ./build/test_oracle_asan
 
 g++ -std=c++20 -O2 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer \
+    -Wall -Wextra -Werror tests/test_v2_oracle.cpp -o build/test_v2_oracle_asan
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+    ./build/test_v2_oracle_asan
+
+g++ -std=c++20 -O2 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer \
     -Wall -Wextra -Werror bench/bench_cae.cpp -o build/bench_cae_asan
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
     ./build/bench_cae_asan --smoke
 
+g++ -std=c++20 -O2 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer \
+    -Wall -Wextra -Werror bench/bench_cae_v2.cpp -o build/bench_cae_v2_asan
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+    ./build/bench_cae_v2_asan --smoke
+
 echo ""
 echo "========================================================================"
-echo " ALL 4 GATES PASSED (0 warnings, 0 sanitizer errors, oracle verified)"
+echo " ALL 4 GATES PASSED (v1 + v2 oracles, 0 warnings, 0 sanitizer errors)"
 echo "========================================================================"
