@@ -8,32 +8,37 @@ mkdir -p build results
 export OMP_WAIT_POLICY=PASSIVE
 
 echo "========================================================================"
-echo " NorthStar-CAE v3.0.0 — Full Hardware-Verified Engineering Gate Suite"
+echo " NorthStar-CAE v4.0.0 — Full Hardware-Verified Engineering Gate Suite"
 echo "========================================================================"
 
 echo ""
-echo "[GATE 1] Verifying Frozen v1, v2 & v3 FP64 Physics Oracle SHA-256..."
+echo "[GATE 1] Verifying Frozen v1, v2, v3 & v4 FP64 Physics Oracle SHA-256..."
 sha256sum -c ORACLE.sha256
 sha256sum -c ORACLE_V2.sha256
 sha256sum -c ORACLE_V3.sha256
+sha256sum -c ORACLE_V4.sha256
 
 echo ""
-echo "[GATE 2] Compiling with -O3 -march=native -fopenmp -Wall -Wextra -Werror (0 warnings) & running v1 + v2 + v3 adversarial oracle tests..."
+echo "[GATE 2] Compiling with -O3 -march=native -fopenmp -Wall -Wextra -Werror (0 warnings) & running v1–v4 adversarial oracle tests..."
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle
 ./build/test_oracle
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v2_oracle.cpp -o build/test_v2_oracle
 ./build/test_v2_oracle
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v3_oracle.cpp -o build/test_v3_oracle
 ./build/test_v3_oracle
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v4_oracle.cpp -o build/test_v4_oracle
+./build/test_v4_oracle
 
 echo ""
-echo "[GATE 3] Compiling & running full v1 + v2 + v3 Multiphysics CAE silicon benchmarks..."
+echo "[GATE 3] Compiling & running full v1–v4 Multiphysics CAE silicon benchmarks..."
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae.cpp -o build/bench_cae
 ./build/bench_cae
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae_v2.cpp -o build/bench_cae_v2
 ./build/bench_cae_v2
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae_v3.cpp -o build/bench_cae_v3
 ./build/bench_cae_v3
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae_v4.cpp -o build/bench_cae_v4
+./build/bench_cae_v4
 
 python3 - <<'PY'
 import json
@@ -141,19 +146,59 @@ for row in helm["benchmarks"]:
         assert s["residual_inf"] < 1e-12, f"Helmholtz {row['grid']} {key} residual >= 1e-12"
         assert s["bc_err_inf"] < 1e-12, f"Helmholtz {row['grid']} {key} bc err >= 1e-12"
 
-print("[GATE 3 JSON AUDIT] results/cae_v1_results.json, cae_v2_results.json & cae_v3_results.json verified against all physics & speedup contracts.")
+# Audit v4 results
+with open("results/cae_v4_results.json", "r", encoding="utf-8") as f:
+    d4 = json.load(f)
+assert d4["version"] == "4.0.0"
+assert d4["measured_on_silicon"] is True
+assert d4["gpu_measured"] is False
+
+sod = d4["sod_euler"]
+for row in sod["benchmarks"]:
+    for key in ("v0_scalar_hllc", "v10_avx2_muscl_hllc"):
+        s = row[key]
+        assert s["oracle_pass"] is True, f"Sod {row['cells']} {key} oracle failed"
+        assert s["mass_rel_err"] < 1e-11
+        assert s["momentum_rel_err"] < 1e-11
+        assert s["energy_rel_err"] < 1e-11
+    v10 = row["v10_avx2_muscl_hllc"]
+    assert v10["mass_rel_err"] < 1e-12 and v10["energy_rel_err"] < 1e-12
+    assert v10["l1_rho"] < 0.01 and v10["l1_p"] < 0.01
+    if row["cells"] >= 8000:
+        assert v10["speedup_vs_v0"] >= 5.0, "Sod N=8000 speedup < 5x"
+
+fdtd = d4["maxwell_fdtd"]
+for row in fdtd["benchmarks"]:
+    for key in ("v0_scalar_fdtd", "v11_avx2_fdtd"):
+        s = row[key]
+        assert s["oracle_pass"] is True, f"FDTD {row['case']} {key} oracle failed"
+        assert s["energy_rel_err"] < 1e-6
+        assert s["pec_bc_err_inf"] < 1e-13
+    if row["cells"] >= 256 * 256:
+        assert row["v11_avx2_fdtd"]["speedup_vs_v0"] >= 10.0, "FDTD 256x256 speedup < 10x"
+
+nlf = d4["nonlinear_fem"]
+assert nlf["linear_ref"]["nl_oracle_pass"] is False
+v12 = nlf["v12_newton_raphson"]
+assert v12["oracle_pass"] is True
+assert v12["residual_inf"] < 1e-11
+assert v12["max_fixed_bc_err"] < 1e-13
+assert v12["min_det_F"] > 0.0
+assert v12["geometric_stiffening_pct"] > 0.0
+
+print("[GATE 3 JSON AUDIT] results/cae_v1_results.json through cae_v4_results.json verified against all physics & speedup contracts.")
 PY
 
 python3 scripts/build_site.py
 python3 - <<'PY'
 html = open("site/index.html", "r", encoding="utf-8").read()
 assert "http://" not in html and "https://" not in html, "Zero-CDN violation in site/index.html!"
-assert "NorthStar-CAE v3.0.0" in html
-print("[GATE 3 DASHBOARD AUDIT] site/index.html verified Zero-CDN self-contained (v1 + v2 + v3).")
+assert "NorthStar-CAE v4.0.0" in html
+print("[GATE 3 DASHBOARD AUDIT] site/index.html verified Zero-CDN self-contained (v1 + v2 + v3 + v4).")
 PY
 
 echo ""
-echo "[GATE 4] ASan + UBSan Sanitizer Audit on v1 + v2 + v3 oracle tests & smoke benchmarks..."
+echo "[GATE 4] ASan + UBSan Sanitizer Audit on v1–v4 oracle tests & smoke benchmarks..."
 g++ -std=c++20 -O2 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer \
     -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle_asan
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
@@ -170,6 +215,11 @@ ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:hal
     ./build/test_v3_oracle_asan
 
 g++ -std=c++20 -O2 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer \
+    -Wall -Wextra -Werror tests/test_v4_oracle.cpp -o build/test_v4_oracle_asan
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+    ./build/test_v4_oracle_asan
+
+g++ -std=c++20 -O2 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer \
     -Wall -Wextra -Werror bench/bench_cae.cpp -o build/bench_cae_asan
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
     ./build/bench_cae_asan --smoke
@@ -184,7 +234,12 @@ g++ -std=c++20 -O2 -g -march=native -fopenmp -fsanitize=address,undefined -fno-o
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
     ./build/bench_cae_v3_asan --smoke
 
+g++ -std=c++20 -O2 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer \
+    -Wall -Wextra -Werror bench/bench_cae_v4.cpp -o build/bench_cae_v4_asan
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+    ./build/bench_cae_v4_asan --smoke
+
 echo ""
 echo "========================================================================"
-echo " ALL 4 GATES PASSED (v1 + v2 + v3 oracles, 0 warnings, 0 sanitizer errors)"
+echo " ALL 4 GATES PASSED (v1–v4 oracles, 0 warnings, 0 sanitizer errors)"
 echo "========================================================================"
