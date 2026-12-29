@@ -11,10 +11,10 @@ extern "C" {
 #define NS_CAE_API
 #endif
 
-/* Library semantic version string (e.g. "5.0.0") */
+/* Library semantic version string (e.g. "6.0.0") */
 NS_CAE_API const char* ns_cae_version(void);
 
-/* Binary C ABI version integer (5 for v5.0.0) */
+/* Binary C ABI version integer (6 for v6.0.0; backwards-compatible with v5) */
 NS_CAE_API int ns_cae_abi_version(void);
 
 /*
@@ -88,6 +88,46 @@ NS_CAE_API int ns_cae_fsi_channel(
     double* h_out,
     double* residual_inf_out,
     int* iters_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 2D Airfoil Vortex-Panel Potential Flow Solver (v15 Linear-Vortex Panel)
+ *   n_panels: even number of airfoil panels (>= 16, e.g. 120)
+ *   camber_m: max camber / chord (0.00 for NACA 0012, 0.02 for NACA 2412)
+ *   camber_p: location of max camber / chord (0.00 or 0.40)
+ *   thickness_t: max thickness / chord (e.g. 0.12)
+ *   alpha_deg: angle of attack in degrees (e.g. 4.0)
+ *   cp_out: optional caller buffer of length n_panels, or NULL
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_airfoil_cl(
+    int n_panels,
+    double camber_m,
+    double camber_p,
+    double thickness_t,
+    double alpha_deg,
+    double* cp_out,
+    double* cl_out,
+    double* vn_res_out,
+    double* kutta_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 2D Acoustic / Ultrasonic NDT Wave Equation Solver (v16 AVX2+FMA+OpenMP)
+ *   nx, ny: grid dimensions (>= 16)
+ *   steps:  number of leapfrog time steps (>= 1)
+ *   p_out:  optional caller buffer of length nx * ny (final pressure field), or NULL
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_acoustic_wave_2d(
+    int nx,
+    int ny,
+    int steps,
+    double* p_out,
+    double* energy_err_out,
+    double* bc_err_out,
     double* elapsed_ms_out,
     int* oracle_pass_out);
 

@@ -17,11 +17,11 @@ def main() -> int:
     print("=== NorthStar-CAE v5.0.0 C ABI + Python ctypes SDK E2E Test Suite ===")
     cae = NorthStarCAE()
 
-    # 1. Version & ABI checks
+    # 1. Version & ABI checks (backwards-compatible with ABI >= 5)
     ver = cae.version()
     abi = cae.abi_version()
-    assert ver == "5.0.0", f"Expected version 5.0.0, got {ver!r}"
-    assert abi == 5, f"Expected ABI version 5, got {abi}"
+    assert int(ver.split(".")[0]) >= 5, f"Expected version >= 5.0.0, got {ver!r}"
+    assert abi >= 5, f"Expected ABI version >= 5, got {abi}"
     print(f"  [PASS] 1. ns_cae_version()={ver}, ns_cae_abi_version()={abi}")
 
     # 2. 2D Thermal Multigrid via C ABI

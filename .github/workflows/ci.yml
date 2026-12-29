@@ -19,7 +19,7 @@ jobs:
           g++ --version
           python3 --version
 
-      - name: Run All 5 Engineering Gates (v1–v5 Oracles, C ABI, Python SDK, ASan+UBSan)
+      - name: Run All 6 Engineering Gates (v1–v6 Oracles, C ABI v6, Python SDK, ASan+UBSan)
         run: |
           chmod +x scripts/run_all_gates.sh
           ./scripts/run_all_gates.sh

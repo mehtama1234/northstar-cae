@@ -2,10 +2,13 @@
 
 #include "../oracle/cae_v4_oracle.hpp"
 #include "../oracle/cae_v5_oracle.hpp"
+#include "../oracle/cae_v6_oracle.hpp"
 #include "../oracle/pde_oracle.hpp"
 #include "../solvers/v10_euler_hllc.hpp"
 #include "../solvers/v11_maxwell_fdtd.hpp"
 #include "../solvers/v13_fsi_aitken.hpp"
+#include "../solvers/v15_airfoil_panel.hpp"
+#include "../solvers/v16_acoustic_wave_2d.hpp"
 #include "../solvers/v2_avx2_multigrid.hpp"
 
 #include <algorithm>
@@ -17,11 +20,11 @@
 extern "C" {
 
 const char* ns_cae_version(void) {
-    return "5.0.0";
+    return "6.0.0";
 }
 
 int ns_cae_abi_version(void) {
-    return 5;
+    return 6;
 }
 
 int ns_cae_thermal_mg_2d(
@@ -188,6 +191,98 @@ int ns_cae_fsi_channel(
         }
         if (iters_out != nullptr) {
             *iters_out = st.iterations;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_airfoil_cl(
+    int n_panels,
+    double camber_m,
+    double camber_p,
+    double thickness_t,
+    double alpha_deg,
+    double* cp_out,
+    double* cl_out,
+    double* vn_res_out,
+    double* kutta_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (n_panels < 16 || (n_panels % 2) != 0 ||
+            !std::isfinite(camber_m) || camber_m < 0.0 || camber_m > 0.15 ||
+            !std::isfinite(camber_p) || camber_p < 0.0 || camber_p >= 1.0 ||
+            !std::isfinite(thickness_t) || thickness_t <= 0.0 || thickness_t >= 0.45 ||
+            !std::isfinite(alpha_deg) || std::abs(alpha_deg) > 45.0) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_naca_airfoil(
+            n_panels, camber_m, camber_p, thickness_t, alpha_deg, 1.0, 1.0);
+        std::vector<double> gamma, Cp;
+        const auto st = northstar::solvers::solve_v15_airfoil_panel(prob, gamma, Cp);
+        if (!st.converged) {
+            return -2;
+        }
+        const auto ver = northstar::oracle::verify_airfoil_panel(prob, gamma, Cp, st.C_L, 1e-11);
+
+        if (cp_out != nullptr) {
+            std::memcpy(cp_out, Cp.data(), Cp.size() * sizeof(double));
+        }
+        if (cl_out != nullptr) {
+            *cl_out = st.C_L;
+        }
+        if (vn_res_out != nullptr) {
+            *vn_res_out = ver.vn_residual_inf;
+        }
+        if (kutta_err_out != nullptr) {
+            *kutta_err_out = ver.kutta_err;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_acoustic_wave_2d(
+    int nx,
+    int ny,
+    int steps,
+    double* p_out,
+    double* energy_err_out,
+    double* bc_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx < 16 || ny < 16 || steps < 1) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_ultrasonic_ndt_2d(nx, ny, steps, 0.50);
+        std::vector<double> p_prev, p_curr;
+        const auto st = northstar::solvers::solve_v16_acoustic_avx2_omp(prob, p_prev, p_curr);
+        const auto ver = northstar::oracle::verify_acoustic_wave_2d(prob, p_prev, p_curr, 1e-11, 1e-13);
+
+        if (p_out != nullptr) {
+            std::memcpy(p_out, p_curr.data(), p_curr.size() * sizeof(double));
+        }
+        if (energy_err_out != nullptr) {
+            *energy_err_out = ver.energy_rel_err;
+        }
+        if (bc_err_out != nullptr) {
+            *bc_err_out = ver.dirichlet_bc_err_inf;
         }
         if (elapsed_ms_out != nullptr) {
             *elapsed_ms_out = st.elapsed_ms;

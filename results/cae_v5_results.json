@@ -14,7 +14,7 @@
         "n_nodes": 129,
         "v0_fixed_relax": {
           "iterations": 102,
-          "elapsed_ms": 0.9429,
+          "elapsed_ms": 0.7632,
           "fluid_residual_inf": 3.1121e-13,
           "beam_residual_inf": 4.8008e-13,
           "interface_consistency_err": 2.2847e-14,
@@ -22,9 +22,9 @@
         },
         "v13_aitken": {
           "iterations": 18,
-          "elapsed_ms": 0.1714,
+          "elapsed_ms": 0.1726,
           "iter_speedup_vs_v0": 5.667,
-          "time_speedup_vs_v0": 5.501,
+          "time_speedup_vs_v0": 4.421,
           "min_gap_um": 100.000,
           "max_deflection_um": 133.160,
           "flow_enhancement_ratio": 3.0167,
@@ -38,7 +38,7 @@
         "n_nodes": 257,
         "v0_fixed_relax": {
           "iterations": 101,
-          "elapsed_ms": 2.0384,
+          "elapsed_ms": 1.6739,
           "fluid_residual_inf": 5.8859e-13,
           "beam_residual_inf": 1.8999e-12,
           "interface_consistency_err": 2.1930e-13,
@@ -46,9 +46,9 @@
         },
         "v13_aitken": {
           "iterations": 22,
-          "elapsed_ms": 0.4636,
+          "elapsed_ms": 0.3873,
           "iter_speedup_vs_v0": 4.591,
-          "time_speedup_vs_v0": 4.397,
+          "time_speedup_vs_v0": 4.322,
           "min_gap_um": 100.000,
           "max_deflection_um": 133.104,
           "flow_enhancement_ratio": 3.0146,
@@ -78,7 +78,7 @@
     "alpha_per_K": 1.65e-5,
     "T_ref_C": 25.0,
     "uniform_plate": {
-      "elapsed_ms": 4.851,
+      "elapsed_ms": 3.736,
       "T_max_C": 336.178,
       "thermal_residual_inf": 6.8390e-14,
       "energy_balance_rel_err": 4.2064e-15,
@@ -90,7 +90,7 @@
       "oracle_pass": true
     },
     "optimized_copper": {
-      "elapsed_ms": 9.827,
+      "elapsed_ms": 8.911,
       "T_max_C": 191.956,
       "thermal_residual_inf": 3.1619e-13,
       "energy_balance_rel_err": 3.4106e-16,

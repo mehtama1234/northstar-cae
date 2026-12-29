@@ -1,4 +1,4 @@
-"""NorthStar-CAE v5.0.0 — Zero-Dependency Python ctypes SDK for libnorthstar_cae.so."""
+"""NorthStar-CAE v6.0.0 — Zero-Dependency Python ctypes SDK for libnorthstar_cae.so."""
 
 from __future__ import annotations
 
@@ -64,6 +64,30 @@ class FsiChannelResult:
     oracle_pass: bool
 
 
+@dataclass
+class AirfoilPanelResult:
+    n_panels: int
+    alpha_deg: float
+    Cp: List[float]
+    C_L: float
+    vn_residual_inf: float
+    kutta_err: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class AcousticWave2DResult:
+    nx: int
+    ny: int
+    steps: int
+    p: List[float]
+    energy_err: float
+    bc_err: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
 class NorthStarCAE:
     """Zero-dependency ctypes wrapper around libnorthstar_cae.so."""
 
@@ -107,6 +131,18 @@ class NorthStarCAE:
             c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p, c_dbl_p, c_int_p,
         ]
         self._lib.ns_cae_fsi_channel.restype = ctypes.c_int
+
+        self._lib.ns_cae_airfoil_cl.argtypes = [
+            ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_airfoil_cl.restype = ctypes.c_int
+
+        self._lib.ns_cae_acoustic_wave_2d.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_int,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_acoustic_wave_2d.restype = ctypes.c_int
 
     def version(self) -> str:
         raw = self._lib.ns_cae_version()
@@ -221,6 +257,68 @@ class NorthStarCAE:
             oracle_pass=bool(ok.value),
         )
 
+    def solve_airfoil_cl(
+        self,
+        n_panels: int = 120,
+        camber_m: float = 0.0,
+        camber_p: float = 0.0,
+        thickness_t: float = 0.12,
+        alpha_deg: float = 4.0,
+    ) -> AirfoilPanelResult:
+        cp_buf = (ctypes.c_double * max(n_panels, 1))()
+        cl_val = ctypes.c_double(0.0)
+        vn_res = ctypes.c_double(0.0)
+        kutta_err = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_airfoil_cl(
+            n_panels, camber_m, camber_p, thickness_t, alpha_deg,
+            cp_buf if n_panels > 0 else None,
+            ctypes.byref(cl_val), ctypes.byref(vn_res), ctypes.byref(kutta_err),
+            ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_airfoil_cl failed with error code {rc}")
+        return AirfoilPanelResult(
+            n_panels=n_panels,
+            alpha_deg=alpha_deg,
+            Cp=list(cp_buf[:n_panels]),
+            C_L=float(cl_val.value),
+            vn_residual_inf=float(vn_res.value),
+            kutta_err=float(kutta_err.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_acoustic_wave_2d(
+        self,
+        nx: int = 128,
+        ny: int = 128,
+        steps: int = 400,
+    ) -> AcousticWave2DResult:
+        n = nx * ny
+        p_buf = (ctypes.c_double * max(n, 1))()
+        energy_err = ctypes.c_double(0.0)
+        bc_err = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_acoustic_wave_2d(
+            nx, ny, steps,
+            p_buf if n > 0 else None,
+            ctypes.byref(energy_err), ctypes.byref(bc_err),
+            ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_acoustic_wave_2d failed with error code {rc}")
+        return AcousticWave2DResult(
+            nx=nx, ny=ny, steps=steps,
+            p=list(p_buf[:n]),
+            energy_err=float(energy_err.value),
+            bc_err=float(bc_err.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
 
 __all__ = [
     "NorthStarCAE",
@@ -228,4 +326,6 @@ __all__ = [
     "EulerSodResult",
     "MaxwellFdtdResult",
     "FsiChannelResult",
+    "AirfoilPanelResult",
+    "AcousticWave2DResult",
 ]

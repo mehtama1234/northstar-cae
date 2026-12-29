@@ -1,14 +1,45 @@
-# NorthStar-CAE v5.0.0
+# NorthStar-CAE v6.0.0
 
-**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Unified C ABI (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
+**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Backwards-Compatible C ABI v6 (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: 2D Airfoil Vortex-Panel Aerodynamics, 2D Acoustic / Ultrasonic NDT Wave Engine, Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
 
-NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against five independent, SHA-256 locked FP64 physics oracles (`oracle/pde_oracle.hpp` pinned in `ORACLE.sha256`, `oracle/cfd_modal_oracle.hpp` pinned in `ORACLE_V2.sha256`, `oracle/cae_v3_oracle.hpp` pinned in `ORACLE_V3.sha256`, `oracle/cae_v4_oracle.hpp` pinned in `ORACLE_V4.sha256`, and `oracle/cae_v5_oracle.hpp` pinned in `ORACLE_V5.sha256`).
+NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every 2D airfoil vortex-panel potential-flow lift/pressure solve, 2D acoustic/ultrasonic NDT wavefield, coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against six independent, SHA-256 locked FP64 physics oracles (`oracle/pde_oracle.hpp` pinned in `ORACLE.sha256`, `oracle/cfd_modal_oracle.hpp` pinned in `ORACLE_V2.sha256`, `oracle/cae_v3_oracle.hpp` pinned in `ORACLE_V3.sha256`, `oracle/cae_v4_oracle.hpp` pinned in `ORACLE_V4.sha256`, `oracle/cae_v5_oracle.hpp` pinned in `ORACLE_V5.sha256`, and `oracle/cae_v6_oracle.hpp` pinned in `ORACLE_V6.sha256`).
 
 ---
 
 ## Verified Silicon Results (`x86_64` Intel Xeon, 4 cores, AVX2+FMA, `g++ 13.3.0 -O3 -march=native -fopenmp`)
 
-> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json), [`results/cae_v2_results.json`](results/cae_v2_results.json), [`results/cae_v3_results.json`](results/cae_v3_results.json), [`results/cae_v4_results.json`](results/cae_v4_results.json) & [`results/cae_v5_results.json`](results/cae_v5_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json), [`results/cae_v2_results.json`](results/cae_v2_results.json), [`results/cae_v3_results.json`](results/cae_v3_results.json), [`results/cae_v4_results.json`](results/cae_v4_results.json), [`results/cae_v5_results.json`](results/cae_v5_results.json) & [`results/cae_v6_results.json`](results/cae_v6_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+
+---
+
+### v6.0.0 Multiphysics Suite (2D Airfoil Vortex-Panel Aerodynamics, 2D Acoustic / Ultrasonic NDT Wave Engine & C ABI v6)
+
+#### 1. `v15` 2D Airfoil Linear-Vortex Panel Aerodynamics (`N = 120` Panels, Closed TE, `α = 0°–8°`)
+
+Exact analytical linear-vortex normal/tangential influence matrices with exact Kutta trailing-edge condition (`|γ_1 + γ_N| = 0`) and Kutta-Joukowsky lift coefficient (`C_L = 2 Γ / (U_∞ c)`) across symmetric **NACA 0012** and cambered **NACA 2412**:
+
+| Airfoil | `α = 0°` | `α = 2°` | `α = 4°` | `α = 6°` | `α = 8°` | `dC_L/dα` (`/rad`) | Max `\|\|v_n\|\|_inf` | Kutta Err | Oracle |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **NACA 0012** | `0.00000` | `0.24141` | `0.48252` | `0.72304` | `0.96268` | **`6.8956`** | `2.637e-15` | `0.000e+00` | **PASS** |
+| **NACA 2412** | **`0.25949`** | `0.50075` | `0.74140` | `0.98115` | `1.21971` | **`6.8779`** | `1.874e-15` | `0.000e+00` | **PASS** |
+| Thin-Airfoil `2π sin(α)` | `0.00000` | `0.21928` | `0.43829` | `0.65677` | `0.87445` | `6.2832` | — | — | Ref |
+
+- Symmetric NACA 0012 matches thin-airfoil theory × expected 12% thickness factor (`1.101×`), and cambered NACA 2412 captures exact zero-angle camber lift (`C_L(0°) = 0.25949`) with machine-precision flow tangency (`< 3e-15`) and exact Kutta condition (`0.0`).
+
+#### 2. `v16` 2D Acoustic / Ultrasonic NDT Wave Equation (`p_tt = c(x,y)^2 ∇²p`, 400 Steps, Heterogeneous Inclusion)
+
+Comparing textbook scalar leapfrog vs **2-Row Vertically Fused Temporal-Blocked AVX2+FMA+OpenMP Leapfrog** on a heterogeneous ultrasonic NDT medium (`c_host = 1.0`, circular flaw inclusion `c_incl = 0.55` at `(0.62, 0.50)`, `r = 0.12`, `CFL = 0.50 < 1/√2`):
+
+| Grid | Steps | `v0` Scalar (ms) | `v16` AVX2+FMA+OMP (ms) | `v16 / v0` | Throughput | `\|E(T)-E(0)\|/E(0)` | Dirichlet BC | Oracle |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **`128×128`** | 400 | 16.25 | **2.84** | **5.72×** | `2,306.8 Mcells/s` | `5.130e-15` | `0.000e+00` | **PASS** |
+| **`256×256`** | 400 | 66.42 | **8.70** | **7.63×** | **`3,013.4 Mcells/s`** | `1.895e-14` | `0.000e+00` | **PASS** |
+
+- Exact discrete symplectic leapfrog wave-energy conservation (`< 2e-14` over 400 steps through a discontinuous velocity inclusion!) and exact `0.0` Dirichlet rigid-wall BC.
+
+#### 3. Backwards-Compatible C ABI v6 (`lib/libnorthstar_cae.so`) & Zero-Dependency Python `ctypes` SDK
+
+Bumps `ns_cae_version() -> "6.0.0"` and `ns_cae_abi_version() -> 6`, preserves 100% of v5 symbols (`ns_cae_thermal_mg_2d`, `ns_cae_euler_sod_1d`, `ns_cae_maxwell_fdtd_2d`, `ns_cae_fsi_channel`), and exports **`ns_cae_airfoil_cl`** and **`ns_cae_acoustic_wave_2d`**, with both `tests/test_cabi_v5.py` (6/6) and `tests/test_cabi_v6.py` (6/6) passing.
 
 ---
 
@@ -105,13 +136,15 @@ northstar-cae/
 ├── ORACLE_V2.sha256                   # SHA-256 lockfile for v2 oracle/cfd_modal_oracle.hpp (bit-exact)
 ├── ORACLE_V3.sha256                   # SHA-256 lockfile for v3 oracle/cae_v3_oracle.hpp (bit-exact)
 ├── ORACLE_V4.sha256                   # SHA-256 lockfile for v4 oracle/cae_v4_oracle.hpp (bit-exact)
-├── ORACLE_V5.sha256                   # SHA-256 lockfile for v5 oracle/cae_v5_oracle.hpp
+├── ORACLE_V5.sha256                   # SHA-256 lockfile for v5 oracle/cae_v5_oracle.hpp (bit-exact)
+├── ORACLE_V6.sha256                   # SHA-256 lockfile for v6 oracle/cae_v6_oracle.hpp
 ├── oracle/
 │   ├── pde_oracle.hpp                 # Frozen v1 FP64 2D thermal, Q4 elasticity & FD sensitivity oracle
 │   ├── cfd_modal_oracle.hpp           # Frozen v2 FP64 CFD MAC, 3D thermal & modal eigenvalue oracle
 │   ├── cae_v3_oracle.hpp              # Frozen v3 FP64 2D CHT, 3D Hex8 elasticity & 2D Helmholtz oracle
 │   ├── cae_v4_oracle.hpp              # Frozen v4 FP64 Sod Riemann, 2D Maxwell FDTD & Nonlinear FEM oracle
-│   └── cae_v5_oracle.hpp              # Frozen v5 FP64 Coupled FSI & 2D Thermo-Mechanical oracle
+│   ├── cae_v5_oracle.hpp              # Frozen v5 FP64 Coupled FSI & 2D Thermo-Mechanical oracle
+│   └── cae_v6_oracle.hpp              # Frozen v6 FP64 Airfoil Vortex-Panel & 2D Acoustic NDT Wave oracle
 ├── solvers/
 │   ├── v0_scalar_sor.hpp              # v1 scalar FP64 2D SOR baseline
 │   ├── v1_avx2_rb_sor.hpp             # v1 AVX2+FMA split Red-Black SOR + OpenMP
@@ -127,36 +160,42 @@ northstar-cae/
 │   ├── v11_maxwell_fdtd.hpp           # v4 2D Maxwell Yee FDTD Scalar vs L1-Wavefront AVX2+FMA+OMP
 │   ├── v12_nonlinear_fem.hpp          # v4 2D Total Lagrangian Nonlinear Elasticity Consistent-Tangent Newton
 │   ├── v13_fsi_aitken.hpp             # v5 Partitioned 1D FSI Solver (Fixed Relax vs Aitken Dynamic Relaxation)
-│   └── v14_thermo_mechanical.hpp      # v5 2D Coupled Thermo-Mechanical Cold-Plate Solver (32x32 Q4, 2,178 DOFs)
+│   ├── v14_thermo_mechanical.hpp      # v5 2D Coupled Thermo-Mechanical Cold-Plate Solver (32x32 Q4, 2,178 DOFs)
+│   ├── v15_airfoil_panel.hpp          # v6 2D Airfoil Linear-Vortex Panel Solver (NACA 0012 & 2412)
+│   └── v16_acoustic_wave_2d.hpp       # v6 2D Acoustic/Ultrasonic NDT Wave Leapfrog (2-Row Fused AVX2+FMA+OMP)
 ├── cabi/
-│   ├── northstar_cae_cabi.h           # Unified C ABI header (libnorthstar_cae.so)
-│   └── northstar_cae_cabi.cpp         # Shared library exports (thermal, Euler Sod, Maxwell FDTD, FSI)
+│   ├── northstar_cae_cabi.h           # Backwards-compatible C ABI v6 header (libnorthstar_cae.so)
+│   └── northstar_cae_cabi.cpp         # Shared library exports (v5 symbols + ns_cae_airfoil_cl & ns_cae_acoustic_wave_2d)
 ├── python/
-│   └── northstar_cae/__init__.py      # Zero-dependency Python ctypes SDK for libnorthstar_cae.so
+│   └── northstar_cae/__init__.py      # Zero-dependency Python ctypes SDK for libnorthstar_cae.so (v5 + v6)
 ├── tests/
 │   ├── test_oracle.cpp                # 12 adversarial & positive unit tests for v1 oracle
 │   ├── test_v2_oracle.cpp             # 16 adversarial & positive unit tests for v2 oracle
 │   ├── test_v3_oracle.cpp             # 16 adversarial & positive unit tests for v3 oracle
 │   ├── test_v4_oracle.cpp             # 18 adversarial & positive unit tests for v4 oracle
 │   ├── test_v5_oracle.cpp             # 16 adversarial & positive unit tests for v5 oracle
-│   └── test_cabi_v5.py                # 6 E2E C ABI + Python ctypes SDK verification tests
+│   ├── test_v6_oracle.cpp             # 16 adversarial & positive unit tests for v6 oracle
+│   ├── test_cabi_v5.py                # 6 backwards-compatibility E2E C ABI v5 + Python SDK tests
+│   └── test_cabi_v6.py                # 6 E2E C ABI v6 + Python ctypes SDK verification tests
 ├── bench/
 │   ├── bench_cae.cpp                  # v1 silicon benchmark & JSON exporter
 │   ├── bench_cae_v2.cpp               # v2 silicon benchmark & JSON exporter
 │   ├── bench_cae_v3.cpp               # v3 silicon benchmark & JSON exporter
 │   ├── bench_cae_v4.cpp               # v4 silicon benchmark & JSON exporter
-│   └── bench_cae_v5.cpp               # v5 silicon benchmark & JSON exporter
+│   ├── bench_cae_v5.cpp               # v5 silicon benchmark & JSON exporter
+│   └── bench_cae_v6.cpp               # v6 silicon benchmark & JSON exporter
 ├── scripts/
-│   ├── run_all_gates.sh               # Full v1–v5 verification, C ABI/SDK & ASan+UBSan audit script
-│   └── build_site.py                  # Zero-CDN interactive v1–v5 SVG dashboard generator
+│   ├── run_all_gates.sh               # Full v1–v6 verification, C ABI v5+v6 & ASan+UBSan audit script
+│   └── build_site.py                  # Zero-CDN interactive v1–v6 SVG dashboard generator
 ├── results/
 │   ├── cae_v1_results.json            # Verified v1 silicon telemetry & field maps
 │   ├── cae_v2_results.json            # Verified v2 CFD, 3D thermal & modal telemetry
 │   ├── cae_v3_results.json            # Verified v3 CHT, 3D Hex8 & Helmholtz telemetry
 │   ├── cae_v4_results.json            # Verified v4 Sod Euler, Maxwell FDTD & Nonlinear FEM telemetry
-│   └── cae_v5_results.json            # Verified v5 FSI Aitken & 2D Thermo-Mechanical telemetry
+│   ├── cae_v5_results.json            # Verified v5 FSI Aitken & 2D Thermo-Mechanical telemetry
+│   └── cae_v6_results.json            # Verified v6 Airfoil Panel & 2D Acoustic NDT Wave telemetry
 ├── site/
-│   └── index.html                     # Zero-CDN self-contained interactive SVG dashboard
+│   └── index.html                     # Zero-CDN self-contained interactive SVG dashboard (v1–v6)
 └── .github/workflows/ci.yml           # GitHub Actions CI running ./scripts/run_all_gates.sh
 ```
 
@@ -164,13 +203,13 @@ northstar-cae/
 
 ## Quickstart & Verification Gates
 
-Run all v1–v5 engineering gates locally:
+Run all v1–v6 engineering gates locally:
 
 ```bash
 ./scripts/run_all_gates.sh
 ```
 
-1. **Gate 1 (`ORACLE.sha256` through `ORACLE_V5.sha256`):** Verifies all five frozen physics oracles are bit-exact and unmodified.
-2. **Gate 2 (Zero-Warning Build + 78 Adversarial Oracle Tests + C ABI & Python SDK E2E):** Compiles with `-std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror`, passes all 78 v1–v5 oracle tests, compiles `lib/libnorthstar_cae.so`, and passes all 6 Python `ctypes` SDK E2E tests (`tests/test_cabi_v5.py`).
-3. **Gate 3 (Full v1–v5 Silicon Benchmarks + JSON Contract Audit + Zero-CDN Dashboard):** Runs `bench_cae` through `bench_cae_v5`, audits every residual, conservation law, speedup bound (`>= 3×` FSI Aitken iteration gain, verified thermo-mechanical `T_max`/`σ_vm`/warpage drop at `< 1e-11` equilibrium), and regenerates Zero-CDN `site/index.html`.
-4. **Gate 4 (ASan + UBSan Sanitizer Audit):** Recompiles with `-fsanitize=address,undefined -fno-omit-frame-pointer` and runs all 5 oracle test suites and all 5 `--smoke` benchmarks with zero leaks and zero UB.
+1. **Gate 1 (`ORACLE.sha256` through `ORACLE_V6.sha256`):** Verifies all six frozen physics oracles are bit-exact and unmodified.
+2. **Gate 2 (Zero-Warning Build + 94 Adversarial Oracle Tests + C ABI v5/v6 & Python SDK E2E):** Compiles with `-std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror`, passes all 94 v1–v6 oracle tests, compiles `lib/libnorthstar_cae.so`, and passes both `tests/test_cabi_v5.py` (6/6) and `tests/test_cabi_v6.py` (6/6).
+3. **Gate 3 (Full v1–v6 Silicon Benchmarks + JSON Contract Audit + Zero-CDN Dashboard):** Runs `bench_cae` through `bench_cae_v6`, audits every residual, conservation law, and speedup bound (`||v_n||_inf < 1e-12`, Kutta `< 1e-12`, `>= 6×` Acoustic 256×256 speedup, discrete symplectic energy `< 1e-12`), and regenerates Zero-CDN `site/index.html` with SVG airfoil `C_L(α)` lift polar & ultrasonic NDT wavefield.
+4. **Gate 4 (ASan + UBSan Sanitizer Audit):** Recompiles with `-fsanitize=address,undefined -fno-omit-frame-pointer` and runs all 6 oracle test suites and all 6 `--smoke` benchmarks with zero leaks and zero UB.
