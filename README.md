@@ -1,14 +1,44 @@
-# NorthStar-CAE v4.0.0
+# NorthStar-CAE v5.0.0
 
-**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP): 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Electromagnetic Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear Elasticity FEM, 2D CHT Cold-Plate, 3D Hex8 Linear Elasticity FEM, 2D RF/Photonic Waveguide Helmholtz, Incompressible Navier-Stokes CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
+**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Unified C ABI (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
 
-NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against four independent, SHA-256 locked FP64 physics oracles (`oracle/pde_oracle.hpp` pinned in `ORACLE.sha256`, `oracle/cfd_modal_oracle.hpp` pinned in `ORACLE_V2.sha256`, `oracle/cae_v3_oracle.hpp` pinned in `ORACLE_V3.sha256`, and `oracle/cae_v4_oracle.hpp` pinned in `ORACLE_V4.sha256`).
+NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against five independent, SHA-256 locked FP64 physics oracles (`oracle/pde_oracle.hpp` pinned in `ORACLE.sha256`, `oracle/cfd_modal_oracle.hpp` pinned in `ORACLE_V2.sha256`, `oracle/cae_v3_oracle.hpp` pinned in `ORACLE_V3.sha256`, `oracle/cae_v4_oracle.hpp` pinned in `ORACLE_V4.sha256`, and `oracle/cae_v5_oracle.hpp` pinned in `ORACLE_V5.sha256`).
 
 ---
 
 ## Verified Silicon Results (`x86_64` Intel Xeon, 4 cores, AVX2+FMA, `g++ 13.3.0 -O3 -march=native -fopenmp`)
 
-> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json), [`results/cae_v2_results.json`](results/cae_v2_results.json), [`results/cae_v3_results.json`](results/cae_v3_results.json) & [`results/cae_v4_results.json`](results/cae_v4_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json), [`results/cae_v2_results.json`](results/cae_v2_results.json), [`results/cae_v3_results.json`](results/cae_v3_results.json), [`results/cae_v4_results.json`](results/cae_v4_results.json) & [`results/cae_v5_results.json`](results/cae_v5_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+
+---
+
+### v5.0.0 Multiphysics Suite (Coupled FSI Aitken, 2D Thermo-Mechanical Cold-Plate & Unified C ABI + Python SDK)
+
+#### 1. `v13` Partitioned Fluid-Structure Interaction (FSI) with Aitken Dynamic Under-Relaxation
+
+Compliant liquid-cooled AI micro-channel (`L = 20 mm`, `h0 = 100 µm`, `p_in = 50 kPa`, `p_out = 0 Pa`, `EI = 0.08 N·m`, clamped-clamped Euler-Bernoulli beam `EI w'''' = p(x)` coupled to 1D Reynolds/Poiseuille viscous lubrication `d/dx(h^3/(12 μ) dp/dx) = 0`, `h(x) = h0 + w(x)`):
+
+| Nodes | `v0` Fixed (`ω=0.25`) | `v13` Aitken Iters | Iter Speedup | Fluid Res | Beam Res | Interface Err | `Q_fsi / Q_rigid` | Oracle |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **129** | 102 iters | **18 iters** | **5.67×** | `2.727e-13` | `4.802e-13` | `7.996e-14` | **3.02×** | PASS |
+| **257** | 101 iters | **22 iters** | **4.59×** | `4.783e-13` | `1.979e-12` | `1.532e-13` | **3.01×** | PASS |
+
+- Positive gap everywhere (`min h = 100.0 µm > 0`, peak compliant expansion `w_max = 133.16 µm`), yielding a verified **3.02×** coolant flow-rate enhancement over a rigid channel and **4.6×–5.7×** fewer FSI coupling iterations than fixed under-relaxation.
+
+#### 2. `v14` 2D Coupled Thermo-Mechanical 1000 W AI GPU Cold-Plate (`32×32` Q4, `2,178` DOFs)
+
+Coupling the 1000 W multi-chiplet cold-plate temperature field `T(x,y)` (verified `< 1e-12`) into Q4 plane-stress thermo-elasticity (`E = 117 GPa`, `ν = 0.34`, `α = 16.5 ppm/K`, `T_ref = 25 °C`, left mounting edge clamped) at an identical **40% copper volume fraction**:
+
+| Design (`40% Cu`) | Peak `T_max` (°C) | Peak Warpage (µm) | Peak `σ_vm` (MPa) | `\|\|K u - f_th\|\|_inf` | Fixed BC Err | Oracle |
+| :--- | ---: | ---: | ---: | ---: | ---: | :---: |
+| Uniform Copper Plate | `336.18` | `167.51` | `250.42` | `1.864e-16` | `0.000e+00` | PASS |
+| **Optimized Copper Spreader** | **`191.96`** | **`118.70`** | **`177.06`** | **`1.523e-16`** | **`0.000e+00`** | **PASS** |
+
+- **Verified Coupled Thermo-Mechanical Gains (same copper mass):** peak **`T_max -144.22 K`**, peak thermal von Mises stress **`-29.29%`**, and peak thermal warpage **`-29.14%`**.
+
+#### 3. Unified C ABI (`lib/libnorthstar_cae.so`) & Zero-Dependency Python `ctypes` SDK (`python/northstar_cae`)
+
+Exports `ns_cae_version`, `ns_cae_abi_version`, `ns_cae_thermal_mg_2d`, `ns_cae_euler_sod_1d`, `ns_cae_maxwell_fdtd_2d`, and `ns_cae_fsi_channel` (`-O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra -Werror`) with **6/6** E2E Python `ctypes` SDK verification tests (`tests/test_cabi_v5.py`) passing all frozen physics oracles and boundary guards.
 
 ---
 
@@ -74,12 +104,14 @@ northstar-cae/
 ├── ORACLE.sha256                      # SHA-256 lockfile for v1 oracle/pde_oracle.hpp (bit-exact)
 ├── ORACLE_V2.sha256                   # SHA-256 lockfile for v2 oracle/cfd_modal_oracle.hpp (bit-exact)
 ├── ORACLE_V3.sha256                   # SHA-256 lockfile for v3 oracle/cae_v3_oracle.hpp (bit-exact)
-├── ORACLE_V4.sha256                   # SHA-256 lockfile for v4 oracle/cae_v4_oracle.hpp
+├── ORACLE_V4.sha256                   # SHA-256 lockfile for v4 oracle/cae_v4_oracle.hpp (bit-exact)
+├── ORACLE_V5.sha256                   # SHA-256 lockfile for v5 oracle/cae_v5_oracle.hpp
 ├── oracle/
 │   ├── pde_oracle.hpp                 # Frozen v1 FP64 2D thermal, Q4 elasticity & FD sensitivity oracle
 │   ├── cfd_modal_oracle.hpp           # Frozen v2 FP64 CFD MAC, 3D thermal & modal eigenvalue oracle
 │   ├── cae_v3_oracle.hpp              # Frozen v3 FP64 2D CHT, 3D Hex8 elasticity & 2D Helmholtz oracle
-│   └── cae_v4_oracle.hpp              # Frozen v4 FP64 Sod Riemann, 2D Maxwell FDTD & Nonlinear FEM oracle
+│   ├── cae_v4_oracle.hpp              # Frozen v4 FP64 Sod Riemann, 2D Maxwell FDTD & Nonlinear FEM oracle
+│   └── cae_v5_oracle.hpp              # Frozen v5 FP64 Coupled FSI & 2D Thermo-Mechanical oracle
 ├── solvers/
 │   ├── v0_scalar_sor.hpp              # v1 scalar FP64 2D SOR baseline
 │   ├── v1_avx2_rb_sor.hpp             # v1 AVX2+FMA split Red-Black SOR + OpenMP
@@ -93,25 +125,36 @@ northstar-cae/
 │   ├── v9_helmholtz_waveguide.hpp     # v3 2D RF/Photonic Helmholtz Shifted-Laplacian MG-BiCGSTAB
 │   ├── v10_euler_hllc.hpp             # v4 1D Compressible Euler Scalar HLLC vs AVX2+OMP MUSCL-Hancock HLLC
 │   ├── v11_maxwell_fdtd.hpp           # v4 2D Maxwell Yee FDTD Scalar vs L1-Wavefront AVX2+FMA+OMP
-│   └── v12_nonlinear_fem.hpp          # v4 2D Total Lagrangian Nonlinear Elasticity Consistent-Tangent Newton
+│   ├── v12_nonlinear_fem.hpp          # v4 2D Total Lagrangian Nonlinear Elasticity Consistent-Tangent Newton
+│   ├── v13_fsi_aitken.hpp             # v5 Partitioned 1D FSI Solver (Fixed Relax vs Aitken Dynamic Relaxation)
+│   └── v14_thermo_mechanical.hpp      # v5 2D Coupled Thermo-Mechanical Cold-Plate Solver (32x32 Q4, 2,178 DOFs)
+├── cabi/
+│   ├── northstar_cae_cabi.h           # Unified C ABI header (libnorthstar_cae.so)
+│   └── northstar_cae_cabi.cpp         # Shared library exports (thermal, Euler Sod, Maxwell FDTD, FSI)
+├── python/
+│   └── northstar_cae/__init__.py      # Zero-dependency Python ctypes SDK for libnorthstar_cae.so
 ├── tests/
 │   ├── test_oracle.cpp                # 12 adversarial & positive unit tests for v1 oracle
 │   ├── test_v2_oracle.cpp             # 16 adversarial & positive unit tests for v2 oracle
 │   ├── test_v3_oracle.cpp             # 16 adversarial & positive unit tests for v3 oracle
-│   └── test_v4_oracle.cpp             # 18 adversarial & positive unit tests for v4 oracle
+│   ├── test_v4_oracle.cpp             # 18 adversarial & positive unit tests for v4 oracle
+│   ├── test_v5_oracle.cpp             # 16 adversarial & positive unit tests for v5 oracle
+│   └── test_cabi_v5.py                # 6 E2E C ABI + Python ctypes SDK verification tests
 ├── bench/
 │   ├── bench_cae.cpp                  # v1 silicon benchmark & JSON exporter
 │   ├── bench_cae_v2.cpp               # v2 silicon benchmark & JSON exporter
 │   ├── bench_cae_v3.cpp               # v3 silicon benchmark & JSON exporter
-│   └── bench_cae_v4.cpp               # v4 silicon benchmark & JSON exporter
+│   ├── bench_cae_v4.cpp               # v4 silicon benchmark & JSON exporter
+│   └── bench_cae_v5.cpp               # v5 silicon benchmark & JSON exporter
 ├── scripts/
-│   ├── run_all_gates.sh               # 4-gate v1–v4 verification & ASan+UBSan audit script
-│   └── build_site.py                  # Zero-CDN interactive v1–v4 SVG dashboard generator
+│   ├── run_all_gates.sh               # Full v1–v5 verification, C ABI/SDK & ASan+UBSan audit script
+│   └── build_site.py                  # Zero-CDN interactive v1–v5 SVG dashboard generator
 ├── results/
 │   ├── cae_v1_results.json            # Verified v1 silicon telemetry & field maps
 │   ├── cae_v2_results.json            # Verified v2 CFD, 3D thermal & modal telemetry
 │   ├── cae_v3_results.json            # Verified v3 CHT, 3D Hex8 & Helmholtz telemetry
-│   └── cae_v4_results.json            # Verified v4 Sod Euler, Maxwell FDTD & Nonlinear FEM telemetry
+│   ├── cae_v4_results.json            # Verified v4 Sod Euler, Maxwell FDTD & Nonlinear FEM telemetry
+│   └── cae_v5_results.json            # Verified v5 FSI Aitken & 2D Thermo-Mechanical telemetry
 ├── site/
 │   └── index.html                     # Zero-CDN self-contained interactive SVG dashboard
 └── .github/workflows/ci.yml           # GitHub Actions CI running ./scripts/run_all_gates.sh
@@ -121,13 +164,13 @@ northstar-cae/
 
 ## Quickstart & Verification Gates
 
-Run all 4 v1–v4 engineering gates locally:
+Run all v1–v5 engineering gates locally:
 
 ```bash
 ./scripts/run_all_gates.sh
 ```
 
-1. **Gate 1 (`ORACLE.sha256` through `ORACLE_V4.sha256`):** Verifies all four frozen physics oracles are bit-exact and unmodified.
-2. **Gate 2 (Zero-Warning Build + 62 Adversarial Oracle Tests):** Compiles with `-std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror` and passes all 12 v1 tests (`tests/test_oracle.cpp`), 16 v2 tests (`tests/test_v2_oracle.cpp`), 16 v3 tests (`tests/test_v3_oracle.cpp`), and 18 v4 tests (`tests/test_v4_oracle.cpp`).
-3. **Gate 3 (Full v1–v4 Silicon Benchmarks + JSON Contract Audit + Zero-CDN Dashboard):** Runs `bench_cae`, `bench_cae_v2`, `bench_cae_v3`, and `bench_cae_v4`, audits every residual, conservation law, speedup bound (`>= 5×` Sod Euler `N=8,000`, `>= 10×` Maxwell FDTD `256²`, `< 1e-11` Nonlinear FEM equilibrium & geometric stiffening), and regenerates Zero-CDN `site/index.html`.
-4. **Gate 4 (ASan + UBSan Sanitizer Audit):** Recompiles with `-fsanitize=address,undefined -fno-omit-frame-pointer` and runs all 4 oracle test suites and all 4 `--smoke` benchmarks with zero leaks and zero UB.
+1. **Gate 1 (`ORACLE.sha256` through `ORACLE_V5.sha256`):** Verifies all five frozen physics oracles are bit-exact and unmodified.
+2. **Gate 2 (Zero-Warning Build + 78 Adversarial Oracle Tests + C ABI & Python SDK E2E):** Compiles with `-std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror`, passes all 78 v1–v5 oracle tests, compiles `lib/libnorthstar_cae.so`, and passes all 6 Python `ctypes` SDK E2E tests (`tests/test_cabi_v5.py`).
+3. **Gate 3 (Full v1–v5 Silicon Benchmarks + JSON Contract Audit + Zero-CDN Dashboard):** Runs `bench_cae` through `bench_cae_v5`, audits every residual, conservation law, speedup bound (`>= 3×` FSI Aitken iteration gain, verified thermo-mechanical `T_max`/`σ_vm`/warpage drop at `< 1e-11` equilibrium), and regenerates Zero-CDN `site/index.html`.
+4. **Gate 4 (ASan + UBSan Sanitizer Audit):** Recompiles with `-fsanitize=address,undefined -fno-omit-frame-pointer` and runs all 5 oracle test suites and all 5 `--smoke` benchmarks with zero leaks and zero UB.

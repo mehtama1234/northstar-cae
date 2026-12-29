@@ -13,12 +13,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Show CPU & Compiler
+      - name: Show CPU, Compiler & Python
         run: |
           lscpu | head -n 20
           g++ --version
+          python3 --version
 
-      - name: Run All 4 Engineering Gates
+      - name: Run All 5 Engineering Gates (v1–v5 Oracles, C ABI, Python SDK, ASan+UBSan)
         run: |
           chmod +x scripts/run_all_gates.sh
           ./scripts/run_all_gates.sh

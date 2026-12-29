@@ -1,0 +1,204 @@
+#include "northstar_cae_cabi.h"
+
+#include "../oracle/cae_v4_oracle.hpp"
+#include "../oracle/cae_v5_oracle.hpp"
+#include "../oracle/pde_oracle.hpp"
+#include "../solvers/v10_euler_hllc.hpp"
+#include "../solvers/v11_maxwell_fdtd.hpp"
+#include "../solvers/v13_fsi_aitken.hpp"
+#include "../solvers/v2_avx2_multigrid.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstring>
+#include <vector>
+
+extern "C" {
+
+const char* ns_cae_version(void) {
+    return "5.0.0";
+}
+
+int ns_cae_abi_version(void) {
+    return 5;
+}
+
+int ns_cae_thermal_mg_2d(
+    int nx,
+    int ny,
+    double tol,
+    double* T_out,
+    double* residual_inf_out,
+    double* T_max_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx < 5 || ny < 5 || !std::isfinite(tol) || tol <= 0.0) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_ai_gpu_coldplate(nx, ny);
+        std::vector<double> T;
+        const auto st = northstar::solvers::solve_v2_avx2_multigrid(prob, T, tol, 80, true);
+        const auto ver = northstar::oracle::verify_thermal_pde(prob, T, std::max(tol, 1e-12), 1e-11);
+
+        if (T_out != nullptr) {
+            std::memcpy(T_out, T.data(), T.size() * sizeof(double));
+        }
+        if (residual_inf_out != nullptr) {
+            *residual_inf_out = ver.residual_inf;
+        }
+        if (T_max_out != nullptr) {
+            *T_max_out = ver.T_max;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_euler_sod_1d(
+    int n_cells,
+    double t_final,
+    double* rho_out,
+    double* p_out,
+    double* u_out,
+    double* mass_err_out,
+    double* l1_rho_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (n_cells < 20 || !std::isfinite(t_final) || t_final <= 0.0 || t_final > 0.35) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_sod_shock_tube(n_cells, t_final);
+        std::vector<double> rho, rhou, E;
+        const auto st = northstar::solvers::solve_v10_sod_avx2_muscl_hllc(prob, rho, rhou, E, 0.80);
+        const auto ver = northstar::oracle::verify_sod_euler(prob, rho, rhou, E);
+
+        const std::size_t n = static_cast<std::size_t>(n_cells);
+        const double gm1 = prob.gamma - 1.0;
+        if (rho_out != nullptr) {
+            std::memcpy(rho_out, rho.data(), n * sizeof(double));
+        }
+        if (u_out != nullptr || p_out != nullptr) {
+            for (std::size_t i = 0; i < n; ++i) {
+                const double r = rho[i];
+                const double vel = rhou[i] / r;
+                const double pr = gm1 * (E[i] - 0.5 * r * vel * vel);
+                if (u_out != nullptr) u_out[i] = vel;
+                if (p_out != nullptr) p_out[i] = pr;
+            }
+        }
+        if (mass_err_out != nullptr) {
+            *mass_err_out = ver.mass_rel_err;
+        }
+        if (l1_rho_out != nullptr) {
+            *l1_rho_out = ver.l1_rho;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_maxwell_fdtd_2d(
+    int nx,
+    int ny,
+    int steps,
+    double* Ez_out,
+    double* energy_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx < 16 || ny < 16 || steps < 1) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_pec_cavity_fdtd(nx, ny, steps, 0.50);
+        std::vector<double> Ez, Hx, Hy;
+        const auto st = northstar::solvers::solve_v11_maxwell_avx2_fdtd(prob, Ez, Hx, Hy);
+        const auto ver = northstar::oracle::verify_maxwell_fdtd(prob, Ez, Hx, Hy);
+
+        if (Ez_out != nullptr) {
+            std::memcpy(Ez_out, Ez.data(), Ez.size() * sizeof(double));
+        }
+        if (energy_err_out != nullptr) {
+            *energy_err_out = ver.energy_rel_err;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_fsi_channel(
+    int n_nodes,
+    double p_in,
+    double p_out,
+    double h0,
+    double EI,
+    double* w_out,
+    double* p_field_out,
+    double* h_out,
+    double* residual_inf_out,
+    int* iters_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (n_nodes < 5 || !std::isfinite(p_in) || !std::isfinite(p_out) ||
+            !std::isfinite(h0) || h0 <= 0.0 || !std::isfinite(EI) || EI <= 0.0 ||
+            p_in <= p_out) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_ai_microchannel_fsi(n_nodes, p_in, p_out, h0, EI);
+        std::vector<double> w, M, p, h;
+        const auto st = northstar::solvers::solve_v13_fsi_aitken(prob, w, M, p, h, 0.25, 1e-13, 500);
+        const auto ver = northstar::oracle::verify_fsi_equilibrium(prob, w, M, p, h, 1e-11);
+
+        const std::size_t n = static_cast<std::size_t>(n_nodes);
+        if (w_out != nullptr) {
+            std::memcpy(w_out, w.data(), n * sizeof(double));
+        }
+        if (p_field_out != nullptr) {
+            std::memcpy(p_field_out, p.data(), n * sizeof(double));
+        }
+        if (h_out != nullptr) {
+            std::memcpy(h_out, h.data(), n * sizeof(double));
+        }
+        if (residual_inf_out != nullptr) {
+            *residual_inf_out = std::max({ver.fluid_residual_inf, ver.beam_residual_inf, ver.interface_consistency_err});
+        }
+        if (iters_out != nullptr) {
+            *iters_out = st.iterations;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+} // extern "C"

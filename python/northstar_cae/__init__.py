@@ -1,0 +1,231 @@
+"""NorthStar-CAE v5.0.0 — Zero-Dependency Python ctypes SDK for libnorthstar_cae.so."""
+
+from __future__ import annotations
+
+import ctypes
+from dataclasses import dataclass
+import os
+from pathlib import Path
+from typing import List, Optional
+
+
+def _default_library_path() -> Path:
+    env_path = os.environ.get("NORTHSTAR_CAE_LIB")
+    if env_path:
+        return Path(env_path)
+    repo_root = Path(__file__).resolve().parent.parent.parent
+    return repo_root / "lib" / "libnorthstar_cae.so"
+
+
+@dataclass
+class Thermal2DResult:
+    nx: int
+    ny: int
+    T: List[float]
+    residual_inf: float
+    T_max: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class EulerSodResult:
+    n_cells: int
+    t_final: float
+    rho: List[float]
+    p: List[float]
+    u: List[float]
+    mass_err: float
+    l1_rho: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class MaxwellFdtdResult:
+    nx: int
+    ny: int
+    steps: int
+    Ez: List[float]
+    energy_err: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class FsiChannelResult:
+    n_nodes: int
+    w: List[float]
+    p: List[float]
+    h: List[float]
+    residual_inf: float
+    iterations: int
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+class NorthStarCAE:
+    """Zero-dependency ctypes wrapper around libnorthstar_cae.so."""
+
+    def __init__(self, lib_path: Optional[Path | str] = None) -> None:
+        path = Path(lib_path) if lib_path is not None else _default_library_path()
+        if not path.is_file():
+            raise FileNotFoundError(f"NorthStar-CAE shared library not found at: {path}")
+        self._lib = ctypes.CDLL(str(path))
+        self._bind_signatures()
+
+    def _bind_signatures(self) -> None:
+        c_dbl_p = ctypes.POINTER(ctypes.c_double)
+        c_int_p = ctypes.POINTER(ctypes.c_int)
+
+        self._lib.ns_cae_version.argtypes = []
+        self._lib.ns_cae_version.restype = ctypes.c_char_p
+
+        self._lib.ns_cae_abi_version.argtypes = []
+        self._lib.ns_cae_abi_version.restype = ctypes.c_int
+
+        self._lib.ns_cae_thermal_mg_2d.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_thermal_mg_2d.restype = ctypes.c_int
+
+        self._lib.ns_cae_euler_sod_1d.argtypes = [
+            ctypes.c_int, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_euler_sod_1d.restype = ctypes.c_int
+
+        self._lib.ns_cae_maxwell_fdtd_2d.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_int,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_maxwell_fdtd_2d.restype = ctypes.c_int
+
+        self._lib.ns_cae_fsi_channel.argtypes = [
+            ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_fsi_channel.restype = ctypes.c_int
+
+    def version(self) -> str:
+        raw = self._lib.ns_cae_version()
+        return raw.decode("utf-8") if raw is not None else ""
+
+    def abi_version(self) -> int:
+        return int(self._lib.ns_cae_abi_version())
+
+    def solve_thermal_2d(self, nx: int = 65, ny: int = 65, tol: float = 1e-12) -> Thermal2DResult:
+        n = nx * ny
+        T_buf = (ctypes.c_double * max(n, 1))()
+        res_inf = ctypes.c_double(0.0)
+        t_max = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_thermal_mg_2d(
+            nx, ny, tol,
+            T_buf if n > 0 else None,
+            ctypes.byref(res_inf), ctypes.byref(t_max), ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_thermal_mg_2d failed with error code {rc}")
+        return Thermal2DResult(
+            nx=nx, ny=ny, T=list(T_buf[:n]),
+            residual_inf=float(res_inf.value),
+            T_max=float(t_max.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_euler_sod_1d(self, n_cells: int = 400, t_final: float = 0.20) -> EulerSodResult:
+        rho_buf = (ctypes.c_double * max(n_cells, 1))()
+        p_buf = (ctypes.c_double * max(n_cells, 1))()
+        u_buf = (ctypes.c_double * max(n_cells, 1))()
+        mass_err = ctypes.c_double(0.0)
+        l1_rho = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_euler_sod_1d(
+            n_cells, t_final,
+            rho_buf if n_cells > 0 else None,
+            p_buf if n_cells > 0 else None,
+            u_buf if n_cells > 0 else None,
+            ctypes.byref(mass_err), ctypes.byref(l1_rho), ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_euler_sod_1d failed with error code {rc}")
+        return EulerSodResult(
+            n_cells=n_cells, t_final=t_final,
+            rho=list(rho_buf[:n_cells]),
+            p=list(p_buf[:n_cells]),
+            u=list(u_buf[:n_cells]),
+            mass_err=float(mass_err.value),
+            l1_rho=float(l1_rho.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_maxwell_fdtd_2d(self, nx: int = 64, ny: int = 64, steps: int = 100) -> MaxwellFdtdResult:
+        n = nx * ny
+        ez_buf = (ctypes.c_double * max(n, 1))()
+        energy_err = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_maxwell_fdtd_2d(
+            nx, ny, steps,
+            ez_buf if n > 0 else None,
+            ctypes.byref(energy_err), ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_maxwell_fdtd_2d failed with error code {rc}")
+        return MaxwellFdtdResult(
+            nx=nx, ny=ny, steps=steps,
+            Ez=list(ez_buf[:n]),
+            energy_err=float(energy_err.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_fsi_channel(
+        self,
+        n_nodes: int = 129,
+        p_in: float = 50000.0,
+        p_out: float = 0.0,
+        h0: float = 100.0e-6,
+        EI: float = 0.08,
+    ) -> FsiChannelResult:
+        w_buf = (ctypes.c_double * max(n_nodes, 1))()
+        p_buf = (ctypes.c_double * max(n_nodes, 1))()
+        h_buf = (ctypes.c_double * max(n_nodes, 1))()
+        res_inf = ctypes.c_double(0.0)
+        iters = ctypes.c_int(0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_fsi_channel(
+            n_nodes, p_in, p_out, h0, EI,
+            w_buf if n_nodes > 0 else None,
+            p_buf if n_nodes > 0 else None,
+            h_buf if n_nodes > 0 else None,
+            ctypes.byref(res_inf), ctypes.byref(iters), ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_fsi_channel failed with error code {rc}")
+        return FsiChannelResult(
+            n_nodes=n_nodes,
+            w=list(w_buf[:n_nodes]),
+            p=list(p_buf[:n_nodes]),
+            h=list(h_buf[:n_nodes]),
+            residual_inf=float(res_inf.value),
+            iterations=int(iters.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+
+__all__ = [
+    "NorthStarCAE",
+    "Thermal2DResult",
+    "EulerSodResult",
+    "MaxwellFdtdResult",
+    "FsiChannelResult",
+]

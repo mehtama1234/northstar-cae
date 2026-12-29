@@ -1,4 +1,7 @@
 build/
+lib/*.so
+__pycache__/
+*.pyc
 *.o
 *.out
 *.exe
