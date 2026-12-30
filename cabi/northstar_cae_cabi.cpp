@@ -3,12 +3,15 @@
 #include "../oracle/cae_v4_oracle.hpp"
 #include "../oracle/cae_v5_oracle.hpp"
 #include "../oracle/cae_v6_oracle.hpp"
+#include "../oracle/cae_v7_oracle.hpp"
 #include "../oracle/pde_oracle.hpp"
 #include "../solvers/v10_euler_hllc.hpp"
 #include "../solvers/v11_maxwell_fdtd.hpp"
 #include "../solvers/v13_fsi_aitken.hpp"
 #include "../solvers/v15_airfoil_panel.hpp"
 #include "../solvers/v16_acoustic_wave_2d.hpp"
+#include "../solvers/v17_lbm_karman.hpp"
+#include "../solvers/v18_buckling_eigen.hpp"
 #include "../solvers/v2_avx2_multigrid.hpp"
 
 #include <algorithm>
@@ -20,11 +23,11 @@
 extern "C" {
 
 const char* ns_cae_version(void) {
-    return "6.0.0";
+    return "7.0.0";
 }
 
 int ns_cae_abi_version(void) {
-    return 6;
+    return 7;
 }
 
 int ns_cae_thermal_mg_2d(
@@ -283,6 +286,206 @@ int ns_cae_acoustic_wave_2d(
         }
         if (bc_err_out != nullptr) {
             *bc_err_out = ver.dirichlet_bc_err_inf;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_lbm_poiseuille_2d(
+    int nx,
+    int ny,
+    int steps,
+    double nu,
+    double u_max,
+    double* ux_out,
+    double* l2_err_out,
+    double* mass_err_out,
+    double* mlups_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx < 4 || ny < 8 || steps < 1 ||
+            !std::isfinite(nu) || nu <= 0.0 ||
+            !std::isfinite(u_max) || u_max <= 0.0 || u_max >= 0.25) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_lbm_poiseuille(nx, ny, steps, nu, u_max);
+        std::vector<double> rho, ux, uy;
+        const auto st = northstar::solvers::solve_v17_lbm_poiseuille_avx2_omp(prob, rho, ux, uy);
+        const auto ver = northstar::oracle::verify_lbm_poiseuille(prob, rho, ux, uy);
+
+        if (ux_out != nullptr) {
+            std::memcpy(ux_out, ux.data(), ux.size() * sizeof(double));
+        }
+        if (l2_err_out != nullptr) {
+            *l2_err_out = ver.l2_rel_err;
+        }
+        if (mass_err_out != nullptr) {
+            *mass_err_out = ver.mass_rel_err;
+        }
+        if (mlups_out != nullptr) {
+            *mlups_out = st.mlups;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_lbm_karman_2d(
+    int nx,
+    int ny,
+    int steps,
+    int transient_steps,
+    double* strouhal_out,
+    double* cd_mean_out,
+    double* cl_rms_out,
+    double* mlups_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx < 40 || ny < 20 || steps < 400 || transient_steps < 0 || transient_steps >= steps - 200) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_lbm_karman_re100(nx, ny, steps, transient_steps);
+        std::vector<double> rho, ux, uy, cd_hist, cl_hist;
+        const auto st = northstar::solvers::solve_v17_lbm_karman_avx2_omp(
+            prob, rho, ux, uy, cd_hist, cl_hist);
+        const auto ver = northstar::oracle::verify_lbm_karman(
+            prob, rho, ux, uy, cd_hist, cl_hist);
+
+        if (strouhal_out != nullptr) {
+            *strouhal_out = ver.strouhal;
+        }
+        if (cd_mean_out != nullptr) {
+            *cd_mean_out = ver.cd_mean;
+        }
+        if (cl_rms_out != nullptr) {
+            *cl_rms_out = ver.cl_rms;
+        }
+        if (mlups_out != nullptr) {
+            *mlups_out = st.mlups;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_buckling_column(
+    int bc_type,
+    int n_elems,
+    double length,
+    double E,
+    double I,
+    double* pcr_out,
+    double* exact_pcr_out,
+    double* eigen_res_out,
+    double* analytical_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (bc_type < 0 || bc_type > 2 || n_elems < 4 ||
+            !std::isfinite(length) || length <= 0.0 ||
+            !std::isfinite(E) || E <= 0.0 ||
+            !std::isfinite(I) || I <= 0.0) {
+            return -1;
+        }
+        const auto bc = static_cast<northstar::oracle::ColumnBC>(bc_type);
+        const auto prob = northstar::oracle::make_euler_column(bc, n_elems, length, E, I);
+        std::vector<double> phi;
+        const auto st = northstar::solvers::solve_v18_column_buckling(prob, phi, 3);
+        if (st.critical_loads.empty()) {
+            return -2;
+        }
+        const double lam = st.critical_loads[0];
+        const auto ver = northstar::oracle::verify_buckling_column(prob, lam, phi);
+
+        if (pcr_out != nullptr) {
+            *pcr_out = lam;
+        }
+        if (exact_pcr_out != nullptr) {
+            *exact_pcr_out = prob.exact_euler_pcr();
+        }
+        if (eigen_res_out != nullptr) {
+            *eigen_res_out = ver.eigen_rel_res;
+        }
+        if (analytical_err_out != nullptr) {
+            *analytical_err_out = ver.analytical_rel_err;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_buckling_plate(
+    int n_elems,
+    double side,
+    double thickness,
+    double E,
+    double nu,
+    double* ncr_out,
+    double* exact_ncr_out,
+    double* eigen_res_out,
+    double* analytical_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (n_elems < 2 ||
+            !std::isfinite(side) || side <= 0.0 ||
+            !std::isfinite(thickness) || thickness <= 0.0 ||
+            !std::isfinite(E) || E <= 0.0 ||
+            !std::isfinite(nu) || nu <= -0.5 || nu >= 0.5) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_kirchhoff_square_plate(
+            n_elems, side, thickness, E, nu);
+        std::vector<double> phi;
+        const auto st = northstar::solvers::solve_v18_plate_buckling(prob, phi, 3);
+        if (st.critical_loads.empty()) {
+            return -2;
+        }
+        const double lam = st.critical_loads[0];
+        const auto ver = northstar::oracle::verify_buckling_plate(prob, lam, phi);
+
+        if (ncr_out != nullptr) {
+            *ncr_out = lam;
+        }
+        if (exact_ncr_out != nullptr) {
+            *exact_ncr_out = prob.exact_kirchhoff_ncr();
+        }
+        if (eigen_res_out != nullptr) {
+            *eigen_res_out = ver.eigen_rel_res;
+        }
+        if (analytical_err_out != nullptr) {
+            *analytical_err_out = ver.analytical_rel_err;
         }
         if (elapsed_ms_out != nullptr) {
             *elapsed_ms_out = st.elapsed_ms;

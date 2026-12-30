@@ -17,11 +17,11 @@ def main() -> int:
     print("=== NorthStar-CAE v6.0.0 C ABI + Python ctypes SDK E2E Test Suite ===")
     cae = NorthStarCAE()
 
-    # 1. Version & ABI v6 checks
+    # 1. Version & ABI checks (backwards-compatible with ABI >= 6)
     ver = cae.version()
     abi = cae.abi_version()
-    assert ver == "6.0.0", f"Expected version 6.0.0, got {ver!r}"
-    assert abi == 6, f"Expected ABI version 6, got {abi}"
+    assert int(ver.split(".")[0]) >= 6, f"Expected version >= 6.0.0, got {ver!r}"
+    assert abi >= 6, f"Expected ABI version >= 6, got {abi}"
     print(f"  [PASS] 1. ns_cae_version()={ver}, ns_cae_abi_version()={abi}")
 
     # 2. 2D Airfoil Vortex-Panel (NACA 0012, alpha=4 deg) via C ABI

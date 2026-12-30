@@ -1,4 +1,4 @@
-"""NorthStar-CAE v6.0.0 — Zero-Dependency Python ctypes SDK for libnorthstar_cae.so."""
+"""NorthStar-CAE v7.0.0 — Zero-Dependency Python ctypes SDK for libnorthstar_cae.so."""
 
 from __future__ import annotations
 
@@ -88,6 +88,55 @@ class AcousticWave2DResult:
     oracle_pass: bool
 
 
+@dataclass
+class LbmPoiseuilleResult:
+    nx: int
+    ny: int
+    steps: int
+    ux: List[float]
+    l2_err: float
+    mass_err: float
+    mlups: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class LbmKarmanResult:
+    nx: int
+    ny: int
+    steps: int
+    strouhal: float
+    cd_mean: float
+    cl_rms: float
+    mlups: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class BucklingColumnResult:
+    bc_type: int
+    n_elems: int
+    P_cr: float
+    P_cr_exact: float
+    eigen_rel_res: float
+    analytical_rel_err: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class BucklingPlateResult:
+    n_elems: int
+    N_cr: float
+    N_cr_exact: float
+    eigen_rel_res: float
+    analytical_rel_err: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
 class NorthStarCAE:
     """Zero-dependency ctypes wrapper around libnorthstar_cae.so."""
 
@@ -143,6 +192,30 @@ class NorthStarCAE:
             c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
         ]
         self._lib.ns_cae_acoustic_wave_2d.restype = ctypes.c_int
+
+        self._lib.ns_cae_lbm_poiseuille_2d.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_lbm_poiseuille_2d.restype = ctypes.c_int
+
+        self._lib.ns_cae_lbm_karman_2d.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_lbm_karman_2d.restype = ctypes.c_int
+
+        self._lib.ns_cae_buckling_column.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_buckling_column.restype = ctypes.c_int
+
+        self._lib.ns_cae_buckling_plate.argtypes = [
+            ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_buckling_plate.restype = ctypes.c_int
 
     def version(self) -> str:
         raw = self._lib.ns_cae_version()
@@ -319,6 +392,133 @@ class NorthStarCAE:
             oracle_pass=bool(ok.value),
         )
 
+    def solve_lbm_poiseuille_2d(
+        self,
+        nx: int = 32,
+        ny: int = 32,
+        steps: int = 8000,
+        nu: float = 0.15,
+        u_max: float = 0.05,
+    ) -> LbmPoiseuilleResult:
+        n = nx * ny
+        ux_buf = (ctypes.c_double * max(n, 1))()
+        l2_err = ctypes.c_double(0.0)
+        mass_err = ctypes.c_double(0.0)
+        mlups = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_lbm_poiseuille_2d(
+            nx, ny, steps, nu, u_max,
+            ux_buf if n > 0 else None,
+            ctypes.byref(l2_err), ctypes.byref(mass_err),
+            ctypes.byref(mlups), ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_lbm_poiseuille_2d failed with error code {rc}")
+        return LbmPoiseuilleResult(
+            nx=nx, ny=ny, steps=steps,
+            ux=list(ux_buf[:n]),
+            l2_err=float(l2_err.value),
+            mass_err=float(mass_err.value),
+            mlups=float(mlups.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_lbm_karman_2d(
+        self,
+        nx: int = 240,
+        ny: int = 64,
+        steps: int = 7000,
+        transient_steps: int = 3000,
+    ) -> LbmKarmanResult:
+        strouhal = ctypes.c_double(0.0)
+        cd_mean = ctypes.c_double(0.0)
+        cl_rms = ctypes.c_double(0.0)
+        mlups = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_lbm_karman_2d(
+            nx, ny, steps, transient_steps,
+            ctypes.byref(strouhal), ctypes.byref(cd_mean), ctypes.byref(cl_rms),
+            ctypes.byref(mlups), ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_lbm_karman_2d failed with error code {rc}")
+        return LbmKarmanResult(
+            nx=nx, ny=ny, steps=steps,
+            strouhal=float(strouhal.value),
+            cd_mean=float(cd_mean.value),
+            cl_rms=float(cl_rms.value),
+            mlups=float(mlups.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_buckling_column(
+        self,
+        bc_type: int = 0,
+        n_elems: int = 16,
+        length: float = 2.0,
+        E: float = 210.0e9,
+        I: float = 8.0e-6,
+    ) -> BucklingColumnResult:
+        pcr = ctypes.c_double(0.0)
+        exact_pcr = ctypes.c_double(0.0)
+        eig_res = ctypes.c_double(0.0)
+        ana_err = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_buckling_column(
+            bc_type, n_elems, length, E, I,
+            ctypes.byref(pcr), ctypes.byref(exact_pcr),
+            ctypes.byref(eig_res), ctypes.byref(ana_err),
+            ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_buckling_column failed with error code {rc}")
+        return BucklingColumnResult(
+            bc_type=bc_type, n_elems=n_elems,
+            P_cr=float(pcr.value),
+            P_cr_exact=float(exact_pcr.value),
+            eigen_rel_res=float(eig_res.value),
+            analytical_rel_err=float(ana_err.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_buckling_plate(
+        self,
+        n_elems: int = 6,
+        side: float = 1.0,
+        thickness: float = 0.01,
+        E: float = 210.0e9,
+        nu: float = 0.30,
+    ) -> BucklingPlateResult:
+        ncr = ctypes.c_double(0.0)
+        exact_ncr = ctypes.c_double(0.0)
+        eig_res = ctypes.c_double(0.0)
+        ana_err = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_buckling_plate(
+            n_elems, side, thickness, E, nu,
+            ctypes.byref(ncr), ctypes.byref(exact_ncr),
+            ctypes.byref(eig_res), ctypes.byref(ana_err),
+            ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_buckling_plate failed with error code {rc}")
+        return BucklingPlateResult(
+            n_elems=n_elems,
+            N_cr=float(ncr.value),
+            N_cr_exact=float(exact_ncr.value),
+            eigen_rel_res=float(eig_res.value),
+            analytical_rel_err=float(ana_err.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
 
 __all__ = [
     "NorthStarCAE",
@@ -328,4 +528,8 @@ __all__ = [
     "FsiChannelResult",
     "AirfoilPanelResult",
     "AcousticWave2DResult",
+    "LbmPoiseuilleResult",
+    "LbmKarmanResult",
+    "BucklingColumnResult",
+    "BucklingPlateResult",
 ]

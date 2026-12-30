@@ -15,9 +15,9 @@
       "q_in_watts": 1000.000,
       "T_max_C": 87.6351,
       "T_avg_C": 47.8035,
-      "v0_scalar_sor": {"ms": 115.146, "iters": 500, "residual_inf": 4.937509e-13, "energy_balance_rel_err": 4.433787e-14, "oracle_pass": true},
-      "v1_avx2_rb_sor": {"ms": 18.219, "iters": 475, "speedup_vs_v0": 6.32, "residual_inf": 2.743361e-13, "energy_balance_rel_err": 6.832579e-14, "oracle_pass": true},
-      "v2_avx2_multigrid": {"ms": 10.578, "vcycles": 17, "speedup_vs_v0": 10.89, "residual_inf": 8.017684e-13, "energy_balance_rel_err": 2.739853e-14, "oracle_pass": true}
+      "v0_scalar_sor": {"ms": 108.986, "iters": 500, "residual_inf": 4.937509e-13, "energy_balance_rel_err": 4.433787e-14, "oracle_pass": true},
+      "v1_avx2_rb_sor": {"ms": 19.372, "iters": 475, "speedup_vs_v0": 5.63, "residual_inf": 2.743361e-13, "energy_balance_rel_err": 6.832579e-14, "oracle_pass": true},
+      "v2_avx2_multigrid": {"ms": 9.921, "vcycles": 17, "speedup_vs_v0": 10.99, "residual_inf": 8.017684e-13, "energy_balance_rel_err": 2.739853e-14, "oracle_pass": true}
     },
     {
       "grid": "257x257",
@@ -25,9 +25,9 @@
       "q_in_watts": 1000.000,
       "T_max_C": 87.4868,
       "T_avg_C": 47.8891,
-      "v0_scalar_sor": {"ms": 872.643, "iters": 975, "residual_inf": 5.829373e-13, "energy_balance_rel_err": 2.538627e-13, "oracle_pass": true},
-      "v1_avx2_rb_sor": {"ms": 252.600, "iters": 950, "speedup_vs_v0": 3.45, "residual_inf": 3.162540e-13, "energy_balance_rel_err": 2.096385e-13, "oracle_pass": true},
-      "v2_avx2_multigrid": {"ms": 45.454, "vcycles": 18, "speedup_vs_v0": 19.20, "residual_inf": 4.504418e-13, "energy_balance_rel_err": 6.821210e-16, "oracle_pass": true}
+      "v0_scalar_sor": {"ms": 854.613, "iters": 975, "residual_inf": 5.829373e-13, "energy_balance_rel_err": 2.538627e-13, "oracle_pass": true},
+      "v1_avx2_rb_sor": {"ms": 333.337, "iters": 950, "speedup_vs_v0": 2.56, "residual_inf": 3.162540e-13, "energy_balance_rel_err": 2.096385e-13, "oracle_pass": true},
+      "v2_avx2_multigrid": {"ms": 77.128, "vcycles": 18, "speedup_vs_v0": 11.08, "residual_inf": 4.504418e-13, "energy_balance_rel_err": 6.821210e-16, "oracle_pass": true}
     },
     {
       "grid": "513x513",
@@ -35,15 +35,15 @@
       "q_in_watts": 1000.000,
       "T_max_C": 87.6947,
       "T_avg_C": 47.8942,
-      "v0_scalar_sor": {"ms": 9028.098, "iters": 2525, "residual_inf": 4.401479e-13, "energy_balance_rel_err": 5.652510e-13, "oracle_pass": true},
-      "v1_avx2_rb_sor": {"ms": 1507.620, "iters": 2575, "speedup_vs_v0": 5.99, "residual_inf": 4.124687e-13, "energy_balance_rel_err": 8.711822e-13, "oracle_pass": true},
-      "v2_avx2_multigrid": {"ms": 155.025, "vcycles": 19, "speedup_vs_v0": 58.24, "residual_inf": 4.039217e-13, "energy_balance_rel_err": 9.185896e-13, "oracle_pass": true}
+      "v0_scalar_sor": {"ms": 9203.203, "iters": 2525, "residual_inf": 4.401479e-13, "energy_balance_rel_err": 5.652510e-13, "oracle_pass": true},
+      "v1_avx2_rb_sor": {"ms": 1811.345, "iters": 2575, "speedup_vs_v0": 5.08, "residual_inf": 4.124687e-13, "energy_balance_rel_err": 8.711822e-13, "oracle_pass": true},
+      "v2_avx2_multigrid": {"ms": 183.953, "vcycles": 19, "speedup_vs_v0": 50.03, "residual_inf": 4.039217e-13, "energy_balance_rel_err": 9.185896e-13, "oracle_pass": true}
     }
   ],
   "thermal_topology_opt": {
     "grid": "65x65",
     "iterations": 45,
-    "elapsed_ms": 304.714,
+    "elapsed_ms": 320.755,
     "target_vol_frac": 0.4000,
     "final_vol_frac": 0.400000,
     "initial_compliance_WK": 225131.9540,
@@ -64,7 +64,7 @@
     "mesh": "60x20",
     "dofs": 2562,
     "iterations": 70,
-    "elapsed_ms": 3386.923,
+    "elapsed_ms": 4291.930,
     "target_vol_frac": 0.5000,
     "final_vol_frac": 0.499999,
     "initial_compliance": 1007.0221,

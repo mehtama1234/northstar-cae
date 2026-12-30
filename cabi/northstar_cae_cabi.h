@@ -11,10 +11,10 @@ extern "C" {
 #define NS_CAE_API
 #endif
 
-/* Library semantic version string (e.g. "6.0.0") */
+/* Library semantic version string (e.g. "7.0.0") */
 NS_CAE_API const char* ns_cae_version(void);
 
-/* Binary C ABI version integer (6 for v6.0.0; backwards-compatible with v5) */
+/* Binary C ABI version integer (7 for v7.0.0; backwards-compatible with v5 & v6) */
 NS_CAE_API int ns_cae_abi_version(void);
 
 /*
@@ -128,6 +128,86 @@ NS_CAE_API int ns_cae_acoustic_wave_2d(
     double* p_out,
     double* energy_err_out,
     double* bc_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 2D D2Q9 Lattice-Boltzmann Poiseuille Channel Flow Solver (v17 AVX2+OpenMP TRT)
+ *   nx, ny: grid dimensions (nx >= 4, ny >= 8)
+ *   steps:  number of LBM timesteps (>= 1)
+ *   nu:     kinematic viscosity in lattice units (> 0)
+ *   u_max:  target centerline velocity (> 0, < 0.2)
+ *   ux_out: optional caller buffer of length nx * ny, or NULL
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_lbm_poiseuille_2d(
+    int nx,
+    int ny,
+    int steps,
+    double nu,
+    double u_max,
+    double* ux_out,
+    double* l2_err_out,
+    double* mass_err_out,
+    double* mlups_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 2D D2Q9 Lattice-Boltzmann Re=100 Karman Vortex Street Solver (v17 AVX2+OpenMP TRT)
+ *   nx, ny: grid dimensions (nx >= 40, ny >= 20)
+ *   steps:  total LBM timesteps (>= 400)
+ *   transient_steps: initial transient steps excluded from St/Cd/Cl statistics
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_lbm_karman_2d(
+    int nx,
+    int ny,
+    int steps,
+    int transient_steps,
+    double* strouhal_out,
+    double* cd_mean_out,
+    double* cl_rms_out,
+    double* mlups_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 1D Euler-Bernoulli Column Buckling Eigenvalue Solver (v18 Cholesky Subspace)
+ *   bc_type: 0 = Pinned-Pinned (K=1), 1 = Fixed-Free (K=2), 2 = Fixed-Fixed (K=0.5)
+ *   n_elems: number of Hermite cubic elements (>= 4)
+ *   length, E, I: column length (m), Young's modulus (Pa), moment of inertia (m^4)
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_buckling_column(
+    int bc_type,
+    int n_elems,
+    double length,
+    double E,
+    double I,
+    double* pcr_out,
+    double* exact_pcr_out,
+    double* eigen_res_out,
+    double* analytical_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 2D Simply-Supported Kirchhoff Square Plate Buckling Solver (v18 BFS C^1 Bicubic)
+ *   n_elems: elements per side (>= 2)
+ *   side, thickness, E, nu: plate side (m), thickness (m), modulus (Pa), Poisson ratio
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_buckling_plate(
+    int n_elems,
+    double side,
+    double thickness,
+    double E,
+    double nu,
+    double* ncr_out,
+    double* exact_ncr_out,
+    double* eigen_res_out,
+    double* analytical_err_out,
     double* elapsed_ms_out,
     int* oracle_pass_out);
 
