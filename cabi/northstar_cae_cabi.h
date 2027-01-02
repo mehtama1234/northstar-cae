@@ -11,10 +11,10 @@ extern "C" {
 #define NS_CAE_API
 #endif
 
-/* Library semantic version string (e.g. "8.0.0") */
+/* Library semantic version string (e.g. "9.0.0") */
 NS_CAE_API const char* ns_cae_version(void);
 
-/* Binary C ABI version integer (8 for v8.0.0; backwards-compatible with v5–v7) */
+/* Binary C ABI version integer (9 for v9.0.0; backwards-compatible with v5–v8) */
 NS_CAE_API int ns_cae_abi_version(void);
 
 /*
@@ -257,6 +257,54 @@ NS_CAE_API int ns_cae_vibro_acoustic_sweep(
     double* peak_spl_db_out,
     double* peak_freq_hz_out,
     double* max_rel_res_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 3D Magnetostatic Busbar & Coil Solver (v21 AVX2+FMA+OpenMP Red-Black SOR)
+ *   nx, ny, nz: 3D Cartesian grid dimensions (>= 9, odd preferred)
+ *   current_A:  DC busbar loop current in Amperes (> 0, e.g. 1000.0)
+ *   box_L_m:    PEC enclosure side length in meters (> 0, e.g. 0.24)
+ *   Bz_out:     optional caller buffer of length nx * ny * nz (Tesla), or NULL
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_magnetostatics_3d(
+    int nx,
+    int ny,
+    int nz,
+    double current_A,
+    double box_L_m,
+    double* Bz_out,
+    double* inductance_H_out,
+    double* energy_B_out,
+    double* poisson_res_out,
+    double* div_B_err_out,
+    double* energy_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 2D LEFM Crack-Tip Stress Intensity (K_I), 3-Ring Domain J-Integral & Paris Fatigue Solver (v22)
+ *   a_over_W:   crack-length-to-width ratio in (0.10, 0.70) (e.g. 0.30)
+ *   nx, ny:     Q4 FEM mesh dimensions (nx >= 20, ny >= 24)
+ *   sigma_0_Pa: remote uniform tensile stress in Pascals (> 0, e.g. 25e6)
+ *   K_IC_Pa:    plane-strain fracture toughness in Pa*sqrt(m) (> 0, e.g. 60e6)
+ *   J_rings_out: optional caller buffer of length 3 (J/m^2 for rings 1..3), or NULL
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_fracture_j_integral(
+    double a_over_W,
+    int nx,
+    int ny,
+    double sigma_0_Pa,
+    double K_IC_Pa,
+    double* J_rings_out,
+    double* KI_MPa_sqrt_m_out,
+    double* KI_exact_MPa_sqrt_m_out,
+    double* J_path_spread_out,
+    double* safety_factor_out,
+    double* paris_cycles_out,
+    double* eq_res_out,
     double* elapsed_ms_out,
     int* oracle_pass_out);
 

@@ -5,6 +5,7 @@
 #include "../oracle/cae_v6_oracle.hpp"
 #include "../oracle/cae_v7_oracle.hpp"
 #include "../oracle/cae_v8_oracle.hpp"
+#include "../oracle/cae_v9_oracle.hpp"
 #include "../oracle/pde_oracle.hpp"
 #include "../solvers/v10_euler_hllc.hpp"
 #include "../solvers/v11_maxwell_fdtd.hpp"
@@ -15,6 +16,8 @@
 #include "../solvers/v18_buckling_eigen.hpp"
 #include "../solvers/v19_3d_cht_coldplate.hpp"
 #include "../solvers/v20_vibro_acoustics.hpp"
+#include "../solvers/v21_3d_magnetostatics.hpp"
+#include "../solvers/v22_fracture_j_integral.hpp"
 #include "../solvers/v2_avx2_multigrid.hpp"
 
 #include <algorithm>
@@ -26,11 +29,11 @@
 extern "C" {
 
 const char* ns_cae_version(void) {
-    return "8.0.0";
+    return "9.0.0";
 }
 
 int ns_cae_abi_version(void) {
-    return 8;
+    return 9;
 }
 
 int ns_cae_thermal_mg_2d(
@@ -602,6 +605,127 @@ int ns_cae_vibro_acoustic_sweep(
         }
         if (oracle_pass_out != nullptr) {
             *oracle_pass_out = st.all_oracle_pass ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_magnetostatics_3d(
+    int nx,
+    int ny,
+    int nz,
+    double current_A,
+    double box_L_m,
+    double* Bz_out,
+    double* inductance_H_out,
+    double* energy_B_out,
+    double* poisson_res_out,
+    double* div_B_err_out,
+    double* energy_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx < 9 || ny < 9 || nz < 9 ||
+            !std::isfinite(current_A) || current_A <= 0.0 ||
+            !std::isfinite(box_L_m) || box_L_m <= 0.0) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_busbar_loop_3d(nx, ny, nz, current_A, box_L_m);
+        std::vector<double> Ax, Ay, Az, Bx, By, Bz;
+        const auto st = northstar::solvers::solve_v21_mag3d_avx2_rbsor(
+            prob, Ax, Ay, Az, Bx, By, Bz, 1e-11, 10000);
+        const auto ver = northstar::oracle::verify_magnetostatics_3d(
+            prob, Ax, Ay, Az, Bx, By, Bz);
+
+        if (Bz_out != nullptr) {
+            std::memcpy(Bz_out, Bz.data(), Bz.size() * sizeof(double));
+        }
+        if (inductance_H_out != nullptr) {
+            *inductance_H_out = ver.inductance_H;
+        }
+        if (energy_B_out != nullptr) {
+            *energy_B_out = ver.energy_B;
+        }
+        if (poisson_res_out != nullptr) {
+            *poisson_res_out = ver.poisson_rel_res_inf;
+        }
+        if (div_B_err_out != nullptr) {
+            *div_B_err_out = ver.div_B_rel_inf;
+        }
+        if (energy_err_out != nullptr) {
+            *energy_err_out = ver.energy_rel_err;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_fracture_j_integral(
+    double a_over_W,
+    int nx,
+    int ny,
+    double sigma_0_Pa,
+    double K_IC_Pa,
+    double* J_rings_out,
+    double* KI_MPa_sqrt_m_out,
+    double* KI_exact_MPa_sqrt_m_out,
+    double* J_path_spread_out,
+    double* safety_factor_out,
+    double* paris_cycles_out,
+    double* eq_res_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (!std::isfinite(a_over_W) || a_over_W <= 0.10 || a_over_W >= 0.70 ||
+            nx < 20 || ny < 24 ||
+            !std::isfinite(sigma_0_Pa) || sigma_0_Pa <= 0.0 ||
+            !std::isfinite(K_IC_Pa) || K_IC_Pa <= 0.0) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_sent_fracture_2d(
+            a_over_W, nx, ny, 1.0, 2.0, sigma_0_Pa, 210.0e9, 0.30, K_IC_Pa);
+        std::vector<double> u;
+        const auto st = northstar::solvers::solve_v22_fracture_2d(prob, u);
+        const auto ver = northstar::oracle::verify_fracture_2d(
+            prob, u, st.J_rings, st.KI_MPa_sqrt_m, st.paris_cycles);
+
+        if (J_rings_out != nullptr) {
+            J_rings_out[0] = st.J_rings[0];
+            J_rings_out[1] = st.J_rings[1];
+            J_rings_out[2] = st.J_rings[2];
+        }
+        if (KI_MPa_sqrt_m_out != nullptr) {
+            *KI_MPa_sqrt_m_out = st.KI_MPa_sqrt_m;
+        }
+        if (KI_exact_MPa_sqrt_m_out != nullptr) {
+            *KI_exact_MPa_sqrt_m_out = st.KI_exact_MPa_sqrt_m;
+        }
+        if (J_path_spread_out != nullptr) {
+            *J_path_spread_out = ver.J_path_spread;
+        }
+        if (safety_factor_out != nullptr) {
+            *safety_factor_out = st.safety_factor;
+        }
+        if (paris_cycles_out != nullptr) {
+            *paris_cycles_out = st.paris_cycles;
+        }
+        if (eq_res_out != nullptr) {
+            *eq_res_out = ver.equilibrium_rel_res_inf;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
         }
         return 0;
     } catch (...) {

@@ -1,14 +1,46 @@
-# NorthStar-CAE v8.0.0
+# NorthStar-CAE v9.0.0
 
-**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Backwards-Compatible C ABI v8 (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: 3D CHT Pin-Fin Liquid-Cooled Cold-Plate, Coupled 2D Vibro-Acoustic Structural-Plate & Acoustic-Cavity, D2Q9 LBM Navier-Stokes & Karman Vortex Street, Structural Buckling Eigenvalue (Euler Columns & Kirchhoff Plates), 2D Airfoil Vortex-Panel Aerodynamics, 2D Acoustic / Ultrasonic NDT Wave Engine, Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
+**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Backwards-Compatible C ABI v9 (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: 3D Magnetostatics Busbar & Coil, 2D LEFM Fracture-Mechanics J-Integral & Paris Fatigue Life, 3D CHT Pin-Fin Liquid-Cooled Cold-Plate, Coupled 2D Vibro-Acoustic Structural-Plate & Acoustic-Cavity, D2Q9 LBM Navier-Stokes & Karman Vortex Street, Structural Buckling Eigenvalue (Euler Columns & Kirchhoff Plates), 2D Airfoil Vortex-Panel Aerodynamics, 2D Acoustic / Ultrasonic NDT Wave Engine, Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
 
-NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every 3D CHT cold-plate solve, coupled 2D vibro-acoustic frequency-response solve, D2Q9 LBM Navier-Stokes Poiseuille/Karman flow solve, linearized structural buckling eigenpair (Euler columns & Kirchhoff plates), 2D airfoil vortex-panel potential-flow lift/pressure solve, 2D acoustic/ultrasonic NDT wavefield, coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against eight independent, SHA-256 locked FP64 physics oracles (`oracle/pde_oracle.hpp` pinned in `ORACLE.sha256`, `oracle/cfd_modal_oracle.hpp` pinned in `ORACLE_V2.sha256`, `oracle/cae_v3_oracle.hpp` pinned in `ORACLE_V3.sha256`, `oracle/cae_v4_oracle.hpp` pinned in `ORACLE_V4.sha256`, `oracle/cae_v5_oracle.hpp` pinned in `ORACLE_V5.sha256`, `oracle/cae_v6_oracle.hpp` pinned in `ORACLE_V6.sha256`, `oracle/cae_v7_oracle.hpp` pinned in `ORACLE_V7.sha256`, and `oracle/cae_v8_oracle.hpp` pinned in `ORACLE_V8.sha256`).
+NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every 3D magnetostatic vector-potential/flux/inductance solve, 2D LEFM crack-tip $J$-integral & Paris fatigue life solve, 3D CHT cold-plate solve, coupled 2D vibro-acoustic frequency-response solve, D2Q9 LBM Navier-Stokes Poiseuille/Karman flow solve, linearized structural buckling eigenpair (Euler columns & Kirchhoff plates), 2D airfoil vortex-panel potential-flow lift/pressure solve, 2D acoustic/ultrasonic NDT wavefield, coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against nine independent, SHA-256 locked FP64 physics oracles (`oracle/pde_oracle.hpp` pinned in `ORACLE.sha256`, `oracle/cfd_modal_oracle.hpp` pinned in `ORACLE_V2.sha256`, `oracle/cae_v3_oracle.hpp` pinned in `ORACLE_V3.sha256`, `oracle/cae_v4_oracle.hpp` pinned in `ORACLE_V4.sha256`, `oracle/cae_v5_oracle.hpp` pinned in `ORACLE_V5.sha256`, `oracle/cae_v6_oracle.hpp` pinned in `ORACLE_V6.sha256`, `oracle/cae_v7_oracle.hpp` pinned in `ORACLE_V7.sha256`, `oracle/cae_v8_oracle.hpp` pinned in `ORACLE_V8.sha256`, and `oracle/cae_v9_oracle.hpp` pinned in `ORACLE_V9.sha256`).
 
 ---
 
 ## Verified Silicon Results (`x86_64` Intel Xeon, 4 cores, AVX2+FMA, `g++ 13.3.0 -O3 -march=native -fopenmp`)
 
-> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json) through [`results/cae_v8_results.json`](results/cae_v8_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json) through [`results/cae_v9_results.json`](results/cae_v9_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+
+---
+
+### v9.0.0 Multiphysics Suite (3D Magnetostatics Busbar & Coil, 2D LEFM Fracture J-Integral & Paris Fatigue & C ABI v9)
+
+#### 1. `v21` AVX2+FMA+OpenMP 3D Magnetostatic Busbar & Coil Solver (`25×25×25` = 15,625 cells, `I = 1,000 A`)
+
+3D Yee-edge Cartesian magnetostatics solving Coulomb-gauge vector potential $-\nabla_h^2 \mathbf{A} = \mu_0 \mathbf{J}$ inside a `0.24 m` PEC enclosure (`I = 1,000 A` AI rack DC busbar loop) with exact staggered curl $\mathbf{B} = \nabla_h^+ \times \mathbf{A}$:
+
+| Solver / Check | Time (ms) | Iters | Speedup | Poisson Res | `\|\|div B\|\|/\|\|B\|\|` | Energy Match `\|U_J-U_B\|/U_B` | Oracle |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **`v0` Scalar GS** | 327.03 | 1,456 | 1.00× | `8.553e-12` | `1.719e-16` | `1.147e-11` | **PASS** |
+| **`v21` AVX2+OMP RB-SOR** | **31.04** | **112** | **10.53×** | `2.061e-13` | **`1.798e-16`** | **`8.102e-14`** | **PASS** |
+| **Analytical Coaxial (`5/25 mm`)** | — | — | — | `L' = 321.89 nH/m` | `rel_err = 0.000e+00` | Busbar `L = 305.57 nH`, `U_B = 0.1528 J` | **PASS** |
+
+- Exact discrete solenoidal flux density (`div B = 1.798e-16`), exact magnetic energy identity (`8.102e-14`), and center flux density `Bz = 8.578 mT` matching free-space Biot-Savart (`9.428 mT`, 9% PEC shield image shift).
+
+#### 2. `v22` 2D LEFM Crack-Tip Stress Intensity (`K_I`), 3-Ring Domain `J`-Integral & Paris Fatigue Life (`50×60` Q4 FEM, `6,222` DOFs)
+
+Upper-half symmetric Single-Edge Notched Tension (SENT) 4340 alloy steel plate (`E = 210 GPa`, `ν = 0.30`, `σ_0 = 25 MPa`, `K_IC = 60 MPa√m`, `a_crit = 0.404 m`) solved via banded Cholesky $L L^T$ with 3-ring Eshelby domain $J$-integral and Paris-law cycle integration ($da/dN = 1.5\times 10^{-11}(\Delta K)^{3.0}$):
+
+| Crack Ratio `a/W` | `K_I` FEM (`MPa√m`) | `K_I` Exact (Tada) | Rel Err | 3-Ring `J` Spread | Safety Factor `K_IC/K_I` | Paris Fatigue `N_f` | Eq Residual | Oracle |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **`0.20`** | `26.559` | `27.083` | `1.93%` | `0.044%` | `2.26` | `257,655` | `6.267e-13` | **PASS** |
+| **`0.30`** | `39.553` | `40.170` | `1.54%` | `0.037%` | `1.52` | `62,300` | `1.707e-12` | **PASS** |
+| **`0.40`** | `58.083` | `59.076` | `1.68%` | `0.025%` | `1.03` | `1,252` | `3.172e-12` | **PASS** |
+
+- **4-Core OpenMP Parametric Crack-Length Sweep (16 ratios `a/W ∈ [0.16, 0.46]`):** `16/16` oracle-verified (`max eq res = 3.369e-12`, `max J-spread = 0.044%`, `max K_I err = 2.34%`), achieving **`2.17×` OpenMP speedup** (`169.61 ms` vs `367.37 ms` serial).
+
+#### 3. Backwards-Compatible C ABI v9 (`lib/libnorthstar_cae.so`) & Zero-Dependency Python `ctypes` SDK
+
+Bumps `ns_cae_version() -> "9.0.0"` and `ns_cae_abi_version() -> 9`, preserves 100% of v5–v8 symbols, and exports **`ns_cae_magnetostatics_3d`** and **`ns_cae_fracture_j_integral`**, with `tests/test_cabi_v5.py` (6/6), `tests/test_cabi_v6.py` (6/6), `tests/test_cabi_v7.py` (7/7), `tests/test_cabi_v8.py` (7/7), and `tests/test_cabi_v9.py` (7/7) all passing.
 
 ---
 

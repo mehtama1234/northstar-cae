@@ -169,6 +169,41 @@ class VibroAcousticSweepResult:
     oracle_pass: bool
 
 
+@dataclass
+class Magnetostatics3DResult:
+    nx: int
+    ny: int
+    nz: int
+    current_A: float
+    box_L_m: float
+    Bz: List[float]
+    inductance_H: float
+    energy_B: float
+    poisson_rel_res: float
+    div_B_err: float
+    energy_err: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class Fracture2DResult:
+    a_over_W: float
+    nx: int
+    ny: int
+    sigma_0_Pa: float
+    K_IC_Pa: float
+    J_rings: List[float]
+    KI_MPa_sqrt_m: float
+    KI_exact_MPa_sqrt_m: float
+    J_path_spread: float
+    safety_factor: float
+    paris_cycles: float
+    eq_res: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
 class NorthStarCAE:
     """Zero-dependency ctypes wrapper around libnorthstar_cae.so."""
 
@@ -262,6 +297,18 @@ class NorthStarCAE:
             c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
         ]
         self._lib.ns_cae_vibro_acoustic_sweep.restype = ctypes.c_int
+
+        self._lib.ns_cae_magnetostatics_3d.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_magnetostatics_3d.restype = ctypes.c_int
+
+        self._lib.ns_cae_fracture_j_integral.argtypes = [
+            ctypes.c_double, ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_fracture_j_integral.restype = ctypes.c_int
 
     def version(self) -> str:
         raw = self._lib.ns_cae_version()
@@ -638,6 +685,85 @@ class NorthStarCAE:
             oracle_pass=bool(ok.value),
         )
 
+    def solve_magnetostatics_3d(
+        self,
+        nx: int = 25,
+        ny: int = 25,
+        nz: int = 25,
+        current_A: float = 1000.0,
+        box_L_m: float = 0.24,
+    ) -> Magnetostatics3DResult:
+        n = nx * ny * nz
+        bz_buf = (ctypes.c_double * max(n, 1))()
+        inductance_H = ctypes.c_double(0.0)
+        energy_B = ctypes.c_double(0.0)
+        poisson_res = ctypes.c_double(0.0)
+        div_B_err = ctypes.c_double(0.0)
+        energy_err = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_magnetostatics_3d(
+            nx, ny, nz, current_A, box_L_m,
+            bz_buf if n > 0 else None,
+            ctypes.byref(inductance_H), ctypes.byref(energy_B),
+            ctypes.byref(poisson_res), ctypes.byref(div_B_err),
+            ctypes.byref(energy_err), ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_magnetostatics_3d failed with error code {rc}")
+        return Magnetostatics3DResult(
+            nx=nx, ny=ny, nz=nz, current_A=current_A, box_L_m=box_L_m,
+            Bz=list(bz_buf[:n]),
+            inductance_H=float(inductance_H.value),
+            energy_B=float(energy_B.value),
+            poisson_rel_res=float(poisson_res.value),
+            div_B_err=float(div_B_err.value),
+            energy_err=float(energy_err.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_fracture_j_integral(
+        self,
+        a_over_W: float = 0.30,
+        nx: int = 50,
+        ny: int = 60,
+        sigma_0_Pa: float = 25.0e6,
+        K_IC_Pa: float = 60.0e6,
+    ) -> Fracture2DResult:
+        j_buf = (ctypes.c_double * 3)()
+        ki_val = ctypes.c_double(0.0)
+        ki_exact = ctypes.c_double(0.0)
+        j_spread = ctypes.c_double(0.0)
+        sf = ctypes.c_double(0.0)
+        paris_n = ctypes.c_double(0.0)
+        eq_res = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_fracture_j_integral(
+            a_over_W, nx, ny, sigma_0_Pa, K_IC_Pa,
+            j_buf,
+            ctypes.byref(ki_val), ctypes.byref(ki_exact),
+            ctypes.byref(j_spread), ctypes.byref(sf),
+            ctypes.byref(paris_n), ctypes.byref(eq_res),
+            ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_fracture_j_integral failed with error code {rc}")
+        return Fracture2DResult(
+            a_over_W=a_over_W, nx=nx, ny=ny,
+            sigma_0_Pa=sigma_0_Pa, K_IC_Pa=K_IC_Pa,
+            J_rings=list(j_buf[:3]),
+            KI_MPa_sqrt_m=float(ki_val.value),
+            KI_exact_MPa_sqrt_m=float(ki_exact.value),
+            J_path_spread=float(j_spread.value),
+            safety_factor=float(sf.value),
+            paris_cycles=float(paris_n.value),
+            eq_res=float(eq_res.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
 
 __all__ = [
     "NorthStarCAE",
@@ -653,4 +779,6 @@ __all__ = [
     "BucklingPlateResult",
     "Cht3DResult",
     "VibroAcousticSweepResult",
+    "Magnetostatics3DResult",
+    "Fracture2DResult",
 ]
