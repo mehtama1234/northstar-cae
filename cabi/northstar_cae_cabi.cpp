@@ -6,6 +6,7 @@
 #include "../oracle/cae_v7_oracle.hpp"
 #include "../oracle/cae_v8_oracle.hpp"
 #include "../oracle/cae_v9_oracle.hpp"
+#include "../oracle/cae_v10_oracle.hpp"
 #include "../oracle/pde_oracle.hpp"
 #include "../solvers/v10_euler_hllc.hpp"
 #include "../solvers/v11_maxwell_fdtd.hpp"
@@ -18,6 +19,8 @@
 #include "../solvers/v20_vibro_acoustics.hpp"
 #include "../solvers/v21_3d_magnetostatics.hpp"
 #include "../solvers/v22_fracture_j_integral.hpp"
+#include "../solvers/v23_natural_convection.hpp"
+#include "../solvers/v24_3d_elastodynamics.hpp"
 #include "../solvers/v2_avx2_multigrid.hpp"
 
 #include <algorithm>
@@ -29,11 +32,11 @@
 extern "C" {
 
 const char* ns_cae_version(void) {
-    return "9.0.0";
+    return "10.0.0";
 }
 
 int ns_cae_abi_version(void) {
-    return 9;
+    return 10;
 }
 
 int ns_cae_thermal_mg_2d(
@@ -720,6 +723,140 @@ int ns_cae_fracture_j_integral(
         }
         if (eq_res_out != nullptr) {
             *eq_res_out = ver.equilibrium_rel_res_inf;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_natural_convection_2d(
+    int nx,
+    int ny,
+    double Ra,
+    double Pr,
+    double* theta_out,
+    double* psi_out,
+    double* nu_hot_out,
+    double* nu_cold_out,
+    double* nu_avg_out,
+    double* psi_max_out,
+    double* poisson_res_out,
+    double* vorticity_res_out,
+    double* energy_res_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx < 17 || ny < 17 ||
+            !std::isfinite(Ra) || Ra <= 0.0 ||
+            !std::isfinite(Pr) || Pr <= 0.0) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_natural_convection_2d(nx, ny, Ra, Pr);
+        std::vector<double> psi, omega, theta;
+        const double tol = (Ra >= 5.0e4) ? 5.0e-10 : 1.0e-10;
+        const auto st = northstar::solvers::solve_v23_natural_convection_avx2(
+            prob, psi, omega, theta, tol, 40000);
+        const auto ver = northstar::oracle::verify_natural_convection_2d(prob, psi, omega, theta);
+
+        if (theta_out != nullptr) {
+            std::memcpy(theta_out, theta.data(), theta.size() * sizeof(double));
+        }
+        if (psi_out != nullptr) {
+            std::memcpy(psi_out, psi.data(), psi.size() * sizeof(double));
+        }
+        if (nu_hot_out != nullptr) {
+            *nu_hot_out = ver.nu_hot;
+        }
+        if (nu_cold_out != nullptr) {
+            *nu_cold_out = ver.nu_cold;
+        }
+        if (nu_avg_out != nullptr) {
+            *nu_avg_out = ver.nu_avg;
+        }
+        if (psi_max_out != nullptr) {
+            *psi_max_out = ver.psi_max_abs;
+        }
+        if (poisson_res_out != nullptr) {
+            *poisson_res_out = ver.poisson_res_inf;
+        }
+        if (vorticity_res_out != nullptr) {
+            *vorticity_res_out = ver.vorticity_res_inf;
+        }
+        if (energy_res_out != nullptr) {
+            *energy_res_out = ver.energy_res_inf;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_elastodynamics_3d(
+    int nx,
+    int ny,
+    int nz,
+    int steps,
+    double E_Pa,
+    double nu,
+    double rho,
+    double* vx_out,
+    double* c_P_meas_out,
+    double* c_S_meas_out,
+    double* c_P_exact_out,
+    double* c_S_exact_out,
+    double* energy_drift_out,
+    double* mcells_per_sec_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx < 16 || ny < 16 || nz < 16 || steps < 2 ||
+            !std::isfinite(E_Pa) || E_Pa <= 0.0 ||
+            !std::isfinite(nu) || nu <= -0.99 || nu >= 0.499 ||
+            !std::isfinite(rho) || rho <= 0.0) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_elastodynamics_3d(
+            nx, ny, nz, 0.01, E_Pa, nu, rho, 0.45);
+        const auto wm = northstar::solvers::measure_v24_wave_speeds(prob);
+        northstar::oracle::Elastodynamics3DFields fields;
+        const auto st = northstar::solvers::solve_v24_elastodynamics_avx2(
+            prob, fields, steps, true);
+        const auto ver = northstar::oracle::verify_elastodynamics_3d(
+            prob, wm.c_P_measured, wm.c_S_measured, st.energy_history, fields, 0.0);
+
+        if (vx_out != nullptr) {
+            std::memcpy(vx_out, fields.vx.data(), fields.vx.size() * sizeof(double));
+        }
+        if (c_P_meas_out != nullptr) {
+            *c_P_meas_out = ver.c_P_measured;
+        }
+        if (c_S_meas_out != nullptr) {
+            *c_S_meas_out = ver.c_S_measured;
+        }
+        if (c_P_exact_out != nullptr) {
+            *c_P_exact_out = ver.c_P_exact;
+        }
+        if (c_S_exact_out != nullptr) {
+            *c_S_exact_out = ver.c_S_exact;
+        }
+        if (energy_drift_out != nullptr) {
+            *energy_drift_out = ver.energy_max_rel_drift;
+        }
+        if (mcells_per_sec_out != nullptr) {
+            *mcells_per_sec_out = st.mcells_per_sec;
         }
         if (elapsed_ms_out != nullptr) {
             *elapsed_ms_out = st.elapsed_ms;

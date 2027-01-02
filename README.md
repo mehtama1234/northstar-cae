@@ -1,14 +1,44 @@
-# NorthStar-CAE v9.0.0
+# NorthStar-CAE v10.0.0
 
-**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Backwards-Compatible C ABI v9 (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: 3D Magnetostatics Busbar & Coil, 2D LEFM Fracture-Mechanics J-Integral & Paris Fatigue Life, 3D CHT Pin-Fin Liquid-Cooled Cold-Plate, Coupled 2D Vibro-Acoustic Structural-Plate & Acoustic-Cavity, D2Q9 LBM Navier-Stokes & Karman Vortex Street, Structural Buckling Eigenvalue (Euler Columns & Kirchhoff Plates), 2D Airfoil Vortex-Panel Aerodynamics, 2D Acoustic / Ultrasonic NDT Wave Engine, Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
+**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Backwards-Compatible C ABI v10 (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: 2D Natural-Convection Boussinesq Thermal Plume (De Vahl Davis), 3D Elastodynamic Stress-Wave Solver (Virieux Staggered-Grid), 3D Magnetostatics Busbar & Coil, 2D LEFM Fracture-Mechanics J-Integral & Paris Fatigue Life, 3D CHT Pin-Fin Liquid-Cooled Cold-Plate, Coupled 2D Vibro-Acoustic Structural-Plate & Acoustic-Cavity, D2Q9 LBM Navier-Stokes & Karman Vortex Street, Structural Buckling Eigenvalue (Euler Columns & Kirchhoff Plates), 2D Airfoil Vortex-Panel Aerodynamics, 2D Acoustic / Ultrasonic NDT Wave Engine, Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
 
-NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every 3D magnetostatic vector-potential/flux/inductance solve, 2D LEFM crack-tip $J$-integral & Paris fatigue life solve, 3D CHT cold-plate solve, coupled 2D vibro-acoustic frequency-response solve, D2Q9 LBM Navier-Stokes Poiseuille/Karman flow solve, linearized structural buckling eigenpair (Euler columns & Kirchhoff plates), 2D airfoil vortex-panel potential-flow lift/pressure solve, 2D acoustic/ultrasonic NDT wavefield, coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against nine independent, SHA-256 locked FP64 physics oracles (`oracle/pde_oracle.hpp` pinned in `ORACLE.sha256`, `oracle/cfd_modal_oracle.hpp` pinned in `ORACLE_V2.sha256`, `oracle/cae_v3_oracle.hpp` pinned in `ORACLE_V3.sha256`, `oracle/cae_v4_oracle.hpp` pinned in `ORACLE_V4.sha256`, `oracle/cae_v5_oracle.hpp` pinned in `ORACLE_V5.sha256`, `oracle/cae_v6_oracle.hpp` pinned in `ORACLE_V6.sha256`, `oracle/cae_v7_oracle.hpp` pinned in `ORACLE_V7.sha256`, `oracle/cae_v8_oracle.hpp` pinned in `ORACLE_V8.sha256`, and `oracle/cae_v9_oracle.hpp` pinned in `ORACLE_V9.sha256`).
+NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every 2D natural-convection Boussinesq cavity solve, 3D elastodynamic stress-wave propagation & symplectic energy run, 3D magnetostatic vector-potential/flux/inductance solve, 2D LEFM crack-tip $J$-integral & Paris fatigue life solve, 3D CHT cold-plate solve, coupled 2D vibro-acoustic frequency-response solve, D2Q9 LBM Navier-Stokes Poiseuille/Karman flow solve, linearized structural buckling eigenpair (Euler columns & Kirchhoff plates), 2D airfoil vortex-panel potential-flow lift/pressure solve, 2D acoustic/ultrasonic NDT wavefield, coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against ten independent, SHA-256 locked FP64 physics oracles (`ORACLE.sha256` through `ORACLE_V10.sha256`).
 
 ---
 
 ## Verified Silicon Results (`x86_64` Intel Xeon, 4 cores, AVX2+FMA, `g++ 13.3.0 -O3 -march=native -fopenmp`)
 
-> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json) through [`results/cae_v9_results.json`](results/cae_v9_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json) through [`results/cae_v10_results.json`](results/cae_v10_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+
+---
+
+### v10.0.0 Multiphysics Suite (2D Natural-Convection Boussinesq Cavity, 3D Elastodynamics Stress-Wave & C ABI v10)
+
+#### 1. `v23` AVX2+OpenMP 2D Natural-Convection Boussinesq Thermal Plume Solver (De Vahl Davis Benchmark, `Pr = 0.71`)
+
+Coupled streamfunction-vorticity-energy ($\psi, \omega, \theta$) Red-Black SOR with 2nd-order Woods wall vorticity and mirror-ghost adiabatic top/bottom walls on the differentially heated square cavity ($Ra \in \{10^3, 10^4, 10^5\}$):
+
+| Rayleigh `Ra` | Grid | Time (ms) | `Nu_avg` | De Vahl Davis (1983) | Rel Err | `\|\psi\|_max` (ref) | Heat-Flux Balance `\|Nu_h-Nu_c\|/Nu_h` | Poisson Res | Oracle |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **`10^3`** | `41×41` | `55.90` | **`1.1161`** | `1.118` | **`0.17%`** | `1.174` (`1.174`) | `1.51e-13` | `4.92e-11` | **PASS** |
+| **`10^4`** | `65×65` | `467.14` | **`2.2416`** | `2.243` | **`0.06%`** | `5.075` (`5.071`) | `1.19e-15` | `8.70e-11` | **PASS** |
+| **`10^5`** | `65×65` | `1,297.45` | **`4.5288`** | `4.519` | **`0.22%`** | `9.608` (`9.612`) | `9.81e-16` | `3.69e-10` | **PASS** |
+
+- **AVX2+OpenMP vs Scalar Baseline (`65×65`, `Ra = 10^4`):** **`3.15×` speedup** (`486.82 ms` / 3,900 iters vs `1,531.28 ms` / 13,100 iters scalar GS), both passing the frozen v10 oracle (`ORACLE_V10.sha256`).
+
+#### 2. `v24` AVX2+FMA+OpenMP 3D Elastodynamic Velocity-Stress Staggered-Grid Wave Solver (Virieux Leapfrog)
+
+3D Virieux staggered-grid elastodynamics (6 stress + 3 velocity fields per cell) on periodic Aluminum 6061-T6 and Structural Steel solid blocks:
+
+| Material / Benchmark | Grid | `c_P` Meas / Exact (`m/s`) | `c_S` Meas / Exact (`m/s`) | Symplectic `dE/E_0` (200 steps) | Scalar vs AVX2 Diff | Throughput / Speedup | Oracle |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
+| **Aluminum 6061-T6** (`E=69 GPa, ν=0.33`) | `32×32×32` | `6039.8 / 6153.4` (`1.85%`) | `3038.3 / 3099.6` (`1.98%`) | **`1.73e-14`** | **`2.06e-15`** | `85.5 Mcells/s` | **PASS** |
+| **Structural Steel** (`E=210 GPa, ν=0.30`) | `32×32×32` | `5890.2 / 6001.0` (`1.85%`) | `3145.0 / 3207.7` (`1.95%`) | **`2.10e-14`** | `< 1e-14` | — | **PASS** |
+| **AVX2+FMA+OMP Throughput** | `48×48×48` | — | — | `< 1e-13` | `< 1e-12` | **`127.4 Mcells/s` (`3.83×` vs scalar)** | **PASS** |
+
+#### 3. Backwards-Compatible C ABI v10 (`lib/libnorthstar_cae.so`) & Zero-Dependency Python `ctypes` SDK
+
+Bumps `ns_cae_version() -> "10.0.0"` and `ns_cae_abi_version() -> 10`, preserves 100% of v5–v9 symbols, and exports **`ns_cae_natural_convection_2d`** and **`ns_cae_elastodynamics_3d`**, with `tests/test_cabi_v5.py` through `tests/test_cabi_v10.py` (7/7) and 20/20 v10 oracle + adversarial tests passing under ASan+UBSan (0 warnings, 0 leaks, 0 UB).
 
 ---
 

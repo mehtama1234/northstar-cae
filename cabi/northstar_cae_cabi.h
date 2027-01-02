@@ -11,10 +11,10 @@ extern "C" {
 #define NS_CAE_API
 #endif
 
-/* Library semantic version string (e.g. "9.0.0") */
+/* Library semantic version string (e.g. "10.0.0") */
 NS_CAE_API const char* ns_cae_version(void);
 
-/* Binary C ABI version integer (9 for v9.0.0; backwards-compatible with v5–v8) */
+/* Binary C ABI version integer (10 for v10.0.0; backwards-compatible with v5–v9) */
 NS_CAE_API int ns_cae_abi_version(void);
 
 /*
@@ -305,6 +305,59 @@ NS_CAE_API int ns_cae_fracture_j_integral(
     double* safety_factor_out,
     double* paris_cycles_out,
     double* eq_res_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 2D Natural-Convection Boussinesq Cavity Solver (v23 AVX2+OpenMP De Vahl Davis)
+ *   nx, ny: grid dimensions (>= 17, e.g. 41 or 65)
+ *   Ra:     Rayleigh number (> 0, e.g. 1e3, 1e4, 1e5)
+ *   Pr:     Prandtl number (> 0, e.g. 0.71 for air)
+ *   theta_out, psi_out: optional caller buffers of length nx * ny, or NULL
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_natural_convection_2d(
+    int nx,
+    int ny,
+    double Ra,
+    double Pr,
+    double* theta_out,
+    double* psi_out,
+    double* nu_hot_out,
+    double* nu_cold_out,
+    double* nu_avg_out,
+    double* psi_max_out,
+    double* poisson_res_out,
+    double* vorticity_res_out,
+    double* energy_res_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 3D Elastodynamic Velocity-Stress Staggered-Grid Wave Solver (v24 AVX2+FMA+OpenMP Virieux)
+ *   nx, ny, nz: 3D periodic solid block dimensions (>= 16, e.g. 32x32x32)
+ *   steps:      number of leapfrog time steps (>= 2, e.g. 200)
+ *   E_Pa:       Young's modulus in Pascals (> 0, e.g. 69e9 for Al 6061-T6)
+ *   nu:         Poisson's ratio in (-0.99, 0.499) (e.g. 0.33)
+ *   rho:        Mass density in kg/m^3 (> 0, e.g. 2700.0)
+ *   vx_out:     optional caller buffer of length nx * ny * nz (m/s), or NULL
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_elastodynamics_3d(
+    int nx,
+    int ny,
+    int nz,
+    int steps,
+    double E_Pa,
+    double nu,
+    double rho,
+    double* vx_out,
+    double* c_P_meas_out,
+    double* c_S_meas_out,
+    double* c_P_exact_out,
+    double* c_S_exact_out,
+    double* energy_drift_out,
+    double* mcells_per_sec_out,
     double* elapsed_ms_out,
     int* oracle_pass_out);
 

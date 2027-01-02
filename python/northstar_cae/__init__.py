@@ -204,6 +204,45 @@ class Fracture2DResult:
     oracle_pass: bool
 
 
+@dataclass
+class NaturalConvection2DResult:
+    nx: int
+    ny: int
+    Ra: float
+    Pr: float
+    theta: List[float]
+    psi: List[float]
+    nu_hot: float
+    nu_cold: float
+    nu_avg: float
+    psi_max: float
+    poisson_res: float
+    vorticity_res: float
+    energy_res: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class Elastodynamics3DResult:
+    nx: int
+    ny: int
+    nz: int
+    steps: int
+    E_Pa: float
+    nu: float
+    rho: float
+    vx: List[float]
+    c_P_measured: float
+    c_S_measured: float
+    c_P_exact: float
+    c_S_exact: float
+    energy_drift: float
+    mcells_per_sec: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
 class NorthStarCAE:
     """Zero-dependency ctypes wrapper around libnorthstar_cae.so."""
 
@@ -309,6 +348,20 @@ class NorthStarCAE:
             c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
         ]
         self._lib.ns_cae_fracture_j_integral.restype = ctypes.c_int
+
+        self._lib.ns_cae_natural_convection_2d.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_natural_convection_2d.restype = ctypes.c_int
+
+        self._lib.ns_cae_elastodynamics_3d.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+            ctypes.c_double, ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_elastodynamics_3d.restype = ctypes.c_int
 
     def version(self) -> str:
         raw = self._lib.ns_cae_version()
@@ -764,6 +817,93 @@ class NorthStarCAE:
             oracle_pass=bool(ok.value),
         )
 
+    def solve_natural_convection_2d(
+        self,
+        nx: int = 65,
+        ny: int = 65,
+        Ra: float = 1.0e4,
+        Pr: float = 0.71,
+    ) -> NaturalConvection2DResult:
+        n = nx * ny
+        theta_buf = (ctypes.c_double * max(n, 1))()
+        psi_buf = (ctypes.c_double * max(n, 1))()
+        nu_hot = ctypes.c_double(0.0)
+        nu_cold = ctypes.c_double(0.0)
+        nu_avg = ctypes.c_double(0.0)
+        psi_max = ctypes.c_double(0.0)
+        p_res = ctypes.c_double(0.0)
+        w_res = ctypes.c_double(0.0)
+        t_res = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_natural_convection_2d(
+            nx, ny, Ra, Pr,
+            theta_buf if n > 0 else None,
+            psi_buf if n > 0 else None,
+            ctypes.byref(nu_hot), ctypes.byref(nu_cold), ctypes.byref(nu_avg),
+            ctypes.byref(psi_max), ctypes.byref(p_res), ctypes.byref(w_res),
+            ctypes.byref(t_res), ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_natural_convection_2d failed with error code {rc}")
+        return NaturalConvection2DResult(
+            nx=nx, ny=ny, Ra=Ra, Pr=Pr,
+            theta=list(theta_buf[:n]),
+            psi=list(psi_buf[:n]),
+            nu_hot=float(nu_hot.value),
+            nu_cold=float(nu_cold.value),
+            nu_avg=float(nu_avg.value),
+            psi_max=float(psi_max.value),
+            poisson_res=float(p_res.value),
+            vorticity_res=float(w_res.value),
+            energy_res=float(t_res.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_elastodynamics_3d(
+        self,
+        nx: int = 32,
+        ny: int = 32,
+        nz: int = 32,
+        steps: int = 200,
+        E_Pa: float = 69.0e9,
+        nu: float = 0.33,
+        rho: float = 2700.0,
+    ) -> Elastodynamics3DResult:
+        n = nx * ny * nz
+        vx_buf = (ctypes.c_double * max(n, 1))()
+        cp_m = ctypes.c_double(0.0)
+        cs_m = ctypes.c_double(0.0)
+        cp_e = ctypes.c_double(0.0)
+        cs_e = ctypes.c_double(0.0)
+        e_drift = ctypes.c_double(0.0)
+        mcells = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_elastodynamics_3d(
+            nx, ny, nz, steps, E_Pa, nu, rho,
+            vx_buf if n > 0 else None,
+            ctypes.byref(cp_m), ctypes.byref(cs_m),
+            ctypes.byref(cp_e), ctypes.byref(cs_e),
+            ctypes.byref(e_drift), ctypes.byref(mcells),
+            ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_elastodynamics_3d failed with error code {rc}")
+        return Elastodynamics3DResult(
+            nx=nx, ny=ny, nz=nz, steps=steps, E_Pa=E_Pa, nu=nu, rho=rho,
+            vx=list(vx_buf[:n]),
+            c_P_measured=float(cp_m.value),
+            c_S_measured=float(cs_m.value),
+            c_P_exact=float(cp_e.value),
+            c_S_exact=float(cs_e.value),
+            energy_drift=float(e_drift.value),
+            mcells_per_sec=float(mcells.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
 
 __all__ = [
     "NorthStarCAE",
@@ -781,4 +921,6 @@ __all__ = [
     "VibroAcousticSweepResult",
     "Magnetostatics3DResult",
     "Fracture2DResult",
+    "NaturalConvection2DResult",
+    "Elastodynamics3DResult",
 ]

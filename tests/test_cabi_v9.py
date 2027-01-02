@@ -16,11 +16,11 @@ def main() -> int:
     print("=== NorthStar-CAE v9.0.0 C ABI + Python ctypes SDK E2E Test Suite ===")
     cae = NorthStarCAE()
 
-    # 1. Version & ABI v9 checks
+    # 1. Version & ABI checks (backwards-compatible with ABI >= 9)
     ver = cae.version()
     abi = cae.abi_version()
-    assert ver == "9.0.0", f"Expected version 9.0.0, got {ver!r}"
-    assert abi == 9, f"Expected ABI version 9, got {abi}"
+    assert int(ver.split(".")[0]) >= 9, f"Expected version >= 9.0.0, got {ver!r}"
+    assert abi >= 9, f"Expected ABI version >= 9, got {abi}"
     print(f"  [PASS] 1. ns_cae_version()={ver}, ns_cae_abi_version()={abi}")
 
     # 2. 3D Magnetostatics (25x25x25, 1,000 A DC Busbar Loop) via C ABI

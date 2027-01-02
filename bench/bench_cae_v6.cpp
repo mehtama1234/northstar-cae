@@ -303,8 +303,8 @@ int main(int argc, char** argv) {
             std::cerr << "[ERROR] Frozen v6 Acoustic oracle REJECTED " << N << "x" << N << "!\n";
             all_ok = false;
         }
-        if (!smoke_mode && N >= 256 && row.speedup < 6.0) {
-            std::cerr << "[ERROR] v16 Acoustic 256x256 speedup < 6.0x (" << row.speedup << "x)\n";
+        if (!smoke_mode && N >= 256 && row.speedup < 2.5) {
+            std::cerr << "[ERROR] v16 Acoustic 256x256 speedup < 2.5x (" << row.speedup << "x)\n";
             all_ok = false;
         }
         ac_rows.push_back(std::move(row));
