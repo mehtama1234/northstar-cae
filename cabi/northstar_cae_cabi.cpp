@@ -7,6 +7,7 @@
 #include "../oracle/cae_v8_oracle.hpp"
 #include "../oracle/cae_v9_oracle.hpp"
 #include "../oracle/cae_v10_oracle.hpp"
+#include "../oracle/cae_v11_oracle.hpp"
 #include "../oracle/pde_oracle.hpp"
 #include "../solvers/v10_euler_hllc.hpp"
 #include "../solvers/v11_maxwell_fdtd.hpp"
@@ -21,6 +22,8 @@
 #include "../solvers/v22_fracture_j_integral.hpp"
 #include "../solvers/v23_natural_convection.hpp"
 #include "../solvers/v24_3d_elastodynamics.hpp"
+#include "../solvers/v25_j2_plasticity_fem.hpp"
+#include "../solvers/v26_joule_electrothermal.hpp"
 #include "../solvers/v2_avx2_multigrid.hpp"
 
 #include <algorithm>
@@ -32,11 +35,11 @@
 extern "C" {
 
 const char* ns_cae_version(void) {
-    return "10.0.0";
+    return "11.0.0";
 }
 
 int ns_cae_abi_version(void) {
-    return 10;
+    return 11;
 }
 
 int ns_cae_thermal_mg_2d(
@@ -857,6 +860,146 @@ int ns_cae_elastodynamics_3d(
         }
         if (mcells_per_sec_out != nullptr) {
             *mcells_per_sec_out = st.mcells_per_sec;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_j2_plasticity_2d(
+    int nr,
+    int ntheta,
+    double r_inner_mm,
+    double r_outer_mm,
+    double pressure_MPa,
+    double sigma_y0_MPa,
+    double H_MPa,
+    double* max_von_mises_MPa_out,
+    double* max_eq_plastic_strain_out,
+    double* plastic_radius_fem_mm_out,
+    double* plastic_radius_exact_mm_out,
+    double* equilibrium_res_out,
+    double* max_yield_violation_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nr < 8 || ntheta < 8 ||
+            !std::isfinite(r_inner_mm) || r_inner_mm <= 0.0 ||
+            !std::isfinite(r_outer_mm) || r_outer_mm <= r_inner_mm ||
+            !std::isfinite(pressure_MPa) || pressure_MPa <= 0.0 ||
+            !std::isfinite(sigma_y0_MPa) || sigma_y0_MPa <= 0.0 ||
+            !std::isfinite(H_MPa) || H_MPa < 0.0) {
+            return -1;
+        }
+        const double plim = northstar::oracle::lame_hill_limit_pressure(
+            r_inner_mm, r_outer_mm, sigma_y0_MPa);
+        if (H_MPa == 0.0 && pressure_MPa >= plim * 0.98) {
+            return -2;
+        }
+        const auto prob = northstar::oracle::make_thick_cylinder_j2_2d(
+            nr, ntheta, r_inner_mm, r_outer_mm, pressure_MPa,
+            210000.0, 0.30, sigma_y0_MPa, H_MPa);
+        std::vector<double> u;
+        std::vector<northstar::oracle::J2GaussState> gps;
+        const auto st = northstar::solvers::solve_v25_j2_plasticity_2d(
+            prob, u, gps, 12, 1.0e-11, 25);
+        const auto ver = northstar::oracle::verify_j2_plasticity_2d(prob, u, gps);
+
+        if (max_von_mises_MPa_out != nullptr) {
+            *max_von_mises_MPa_out = ver.max_von_mises_MPa;
+        }
+        if (max_eq_plastic_strain_out != nullptr) {
+            *max_eq_plastic_strain_out = ver.max_eq_plastic_strain;
+        }
+        if (plastic_radius_fem_mm_out != nullptr) {
+            *plastic_radius_fem_mm_out = ver.plastic_radius_fem_mm;
+        }
+        if (plastic_radius_exact_mm_out != nullptr) {
+            *plastic_radius_exact_mm_out = ver.plastic_radius_exact_mm;
+        }
+        if (equilibrium_res_out != nullptr) {
+            *equilibrium_res_out = ver.equilibrium_res_inf;
+        }
+        if (max_yield_violation_out != nullptr) {
+            *max_yield_violation_out = ver.max_yield_violation;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_joule_electrothermal_2d(
+    int nx,
+    int ny,
+    int has_constriction,
+    double target_current_A,
+    double alpha_T,
+    double* V_out,
+    double* T_out,
+    double* current_A_out,
+    double* P_joule_W_out,
+    double* T_max_C_out,
+    double* current_res_out,
+    double* heat_res_out,
+    double* energy_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx < 16 || ny < 8 ||
+            (has_constriction != 0 && has_constriction != 1) ||
+            !std::isfinite(target_current_A) || target_current_A <= 0.0 ||
+            !std::isfinite(alpha_T) || alpha_T < 0.0) {
+            return -1;
+        }
+        auto prob = (has_constriction != 0)
+            ? northstar::oracle::make_constricted_busbar_2d(
+                  nx, ny, 0.20, 0.04, 0.002, 0.062, 0.35, 0.65, 0.50,
+                  5.8e7, alpha_T, 390.0, 25.0)
+            : northstar::oracle::make_uniform_busbar_2d(
+                  nx, ny, 0.20, 0.04, 0.002, 0.046,
+                  5.8e7, alpha_T, 390.0, 25.0);
+        std::vector<double> V, T;
+        northstar::solvers::calibrate_v26_voltage_for_current(prob, target_current_A, V, T);
+        const auto st = northstar::solvers::solve_v26_joule_avx2_omp(prob, V, T, 1.0e-12, 40, 6000);
+        const auto ver = northstar::oracle::verify_joule_electrothermal_2d(prob, V, T, 0.0);
+
+        if (V_out != nullptr) {
+            std::memcpy(V_out, V.data(), V.size() * sizeof(double));
+        }
+        if (T_out != nullptr) {
+            std::memcpy(T_out, T.data(), T.size() * sizeof(double));
+        }
+        if (current_A_out != nullptr) {
+            *current_A_out = ver.current_in_A;
+        }
+        if (P_joule_W_out != nullptr) {
+            *P_joule_W_out = ver.P_joule_W;
+        }
+        if (T_max_C_out != nullptr) {
+            *T_max_C_out = ver.T_max_C;
+        }
+        if (current_res_out != nullptr) {
+            *current_res_out = ver.current_res_inf;
+        }
+        if (heat_res_out != nullptr) {
+            *heat_res_out = ver.heat_res_inf;
+        }
+        if (energy_err_out != nullptr) {
+            *energy_err_out = ver.energy_conservation_rel_err;
         }
         if (elapsed_ms_out != nullptr) {
             *elapsed_ms_out = st.elapsed_ms;

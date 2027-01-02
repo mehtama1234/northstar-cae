@@ -11,10 +11,10 @@ extern "C" {
 #define NS_CAE_API
 #endif
 
-/* Library semantic version string (e.g. "10.0.0") */
+/* Library semantic version string (e.g. "11.0.0") */
 NS_CAE_API const char* ns_cae_version(void);
 
-/* Binary C ABI version integer (10 for v10.0.0; backwards-compatible with v5–v9) */
+/* Binary C ABI version integer (11 for v11.0.0; backwards-compatible with v5–v10) */
 NS_CAE_API int ns_cae_abi_version(void);
 
 /*
@@ -358,6 +358,59 @@ NS_CAE_API int ns_cae_elastodynamics_3d(
     double* c_S_exact_out,
     double* energy_drift_out,
     double* mcells_per_sec_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 2D Plane-Strain von Mises J2 Elasto-Plasticity FEM Solver (v25 Lame-Hill Thick Cylinder)
+ *   nr, ntheta:     radial and angular Q4 elements (nr >= 8, ntheta >= 8)
+ *   r_inner_mm:     inner bore radius in mm (> 0, e.g. 100.0)
+ *   r_outer_mm:     outer radius in mm (> r_inner_mm, e.g. 200.0)
+ *   pressure_MPa:   internal bore pressure in MPa (> 0, e.g. 165.0)
+ *   sigma_y0_MPa:   initial von Mises yield stress in MPa (> 0, e.g. 250.0)
+ *   H_MPa:          linear isotropic hardening modulus in MPa (>= 0, e.g. 0.0 or 5000.0)
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_j2_plasticity_2d(
+    int nr,
+    int ntheta,
+    double r_inner_mm,
+    double r_outer_mm,
+    double pressure_MPa,
+    double sigma_y0_MPa,
+    double H_MPa,
+    double* max_von_mises_MPa_out,
+    double* max_eq_plastic_strain_out,
+    double* plastic_radius_fem_mm_out,
+    double* plastic_radius_exact_mm_out,
+    double* equilibrium_res_out,
+    double* max_yield_violation_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 2D Coupled Electro-Thermal Joule-Heating PDE Solver (v26 AVX2+FMA Line-PCG)
+ *   nx, ny:             grid dimensions (nx >= 16, ny >= 8)
+ *   has_constriction:   0 = uniform 1D busbar, 1 = 50% constriction neck busbar
+ *   target_current_A:   target DC busbar current in Amperes (> 0, e.g. 1000.0)
+ *   alpha_T:            resistivity temperature coeff in 1/K (>= 0, e.g. 0.00393 for Cu)
+ *   V_out, T_out:       optional caller buffers of length nx * ny, or NULL
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_joule_electrothermal_2d(
+    int nx,
+    int ny,
+    int has_constriction,
+    double target_current_A,
+    double alpha_T,
+    double* V_out,
+    double* T_out,
+    double* current_A_out,
+    double* P_joule_W_out,
+    double* T_max_C_out,
+    double* current_res_out,
+    double* heat_res_out,
+    double* energy_err_out,
     double* elapsed_ms_out,
     int* oracle_pass_out);
 

@@ -1,4 +1,4 @@
-"""NorthStar-CAE v8.0.0 — Zero-Dependency Python ctypes SDK for libnorthstar_cae.so."""
+"""NorthStar-CAE v11.0.0 — Zero-Dependency Python ctypes SDK for libnorthstar_cae.so."""
 
 from __future__ import annotations
 
@@ -243,6 +243,44 @@ class Elastodynamics3DResult:
     oracle_pass: bool
 
 
+@dataclass
+class J2Plasticity2DResult:
+    nr: int
+    ntheta: int
+    r_inner_mm: float
+    r_outer_mm: float
+    pressure_MPa: float
+    sigma_y0_MPa: float
+    H_MPa: float
+    max_von_mises_MPa: float
+    max_eq_plastic_strain: float
+    plastic_radius_fem_mm: float
+    plastic_radius_exact_mm: float
+    equilibrium_res: float
+    max_yield_violation: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class JouleElectroThermal2DResult:
+    nx: int
+    ny: int
+    has_constriction: bool
+    target_current_A: float
+    alpha_T: float
+    V: List[float]
+    T: List[float]
+    current_A: float
+    P_joule_W: float
+    T_max_C: float
+    current_res: float
+    heat_res: float
+    energy_err: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
 class NorthStarCAE:
     """Zero-dependency ctypes wrapper around libnorthstar_cae.so."""
 
@@ -362,6 +400,20 @@ class NorthStarCAE:
             c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
         ]
         self._lib.ns_cae_elastodynamics_3d.restype = ctypes.c_int
+
+        self._lib.ns_cae_j2_plasticity_2d.argtypes = [
+            ctypes.c_int, ctypes.c_int,
+            ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_j2_plasticity_2d.restype = ctypes.c_int
+
+        self._lib.ns_cae_joule_electrothermal_2d.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_int,
+            ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_joule_electrothermal_2d.restype = ctypes.c_int
 
     def version(self) -> str:
         raw = self._lib.ns_cae_version()
@@ -904,6 +956,90 @@ class NorthStarCAE:
             oracle_pass=bool(ok.value),
         )
 
+    def solve_j2_plasticity_2d(
+        self,
+        nr: int = 20,
+        ntheta: int = 16,
+        r_inner_mm: float = 100.0,
+        r_outer_mm: float = 200.0,
+        pressure_MPa: float = 165.0,
+        sigma_y0_MPa: float = 250.0,
+        H_MPa: float = 0.0,
+    ) -> J2Plasticity2DResult:
+        max_vm = ctypes.c_double(0.0)
+        max_eqp = ctypes.c_double(0.0)
+        c_fem = ctypes.c_double(0.0)
+        c_ex = ctypes.c_double(0.0)
+        eq_res = ctypes.c_double(0.0)
+        f_viol = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_j2_plasticity_2d(
+            nr, ntheta, r_inner_mm, r_outer_mm, pressure_MPa, sigma_y0_MPa, H_MPa,
+            ctypes.byref(max_vm), ctypes.byref(max_eqp),
+            ctypes.byref(c_fem), ctypes.byref(c_ex),
+            ctypes.byref(eq_res), ctypes.byref(f_viol),
+            ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_j2_plasticity_2d failed with error code {rc}")
+        return J2Plasticity2DResult(
+            nr=nr, ntheta=ntheta, r_inner_mm=r_inner_mm, r_outer_mm=r_outer_mm,
+            pressure_MPa=pressure_MPa, sigma_y0_MPa=sigma_y0_MPa, H_MPa=H_MPa,
+            max_von_mises_MPa=float(max_vm.value),
+            max_eq_plastic_strain=float(max_eqp.value),
+            plastic_radius_fem_mm=float(c_fem.value),
+            plastic_radius_exact_mm=float(c_ex.value),
+            equilibrium_res=float(eq_res.value),
+            max_yield_violation=float(f_viol.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_joule_electrothermal_2d(
+        self,
+        nx: int = 96,
+        ny: int = 32,
+        has_constriction: bool = True,
+        target_current_A: float = 1000.0,
+        alpha_T: float = 0.00393,
+    ) -> JouleElectroThermal2DResult:
+        n = nx * ny
+        V_buf = (ctypes.c_double * max(n, 1))()
+        T_buf = (ctypes.c_double * max(n, 1))()
+        curr_A = ctypes.c_double(0.0)
+        p_w = ctypes.c_double(0.0)
+        t_max = ctypes.c_double(0.0)
+        c_res = ctypes.c_double(0.0)
+        h_res = ctypes.c_double(0.0)
+        e_err = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_joule_electrothermal_2d(
+            nx, ny, 1 if has_constriction else 0, target_current_A, alpha_T,
+            V_buf if n > 0 else None,
+            T_buf if n > 0 else None,
+            ctypes.byref(curr_A), ctypes.byref(p_w), ctypes.byref(t_max),
+            ctypes.byref(c_res), ctypes.byref(h_res), ctypes.byref(e_err),
+            ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_joule_electrothermal_2d failed with error code {rc}")
+        return JouleElectroThermal2DResult(
+            nx=nx, ny=ny, has_constriction=has_constriction,
+            target_current_A=target_current_A, alpha_T=alpha_T,
+            V=list(V_buf[:n]),
+            T=list(T_buf[:n]),
+            current_A=float(curr_A.value),
+            P_joule_W=float(p_w.value),
+            T_max_C=float(t_max.value),
+            current_res=float(c_res.value),
+            heat_res=float(h_res.value),
+            energy_err=float(e_err.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
 
 __all__ = [
     "NorthStarCAE",
@@ -923,4 +1059,6 @@ __all__ = [
     "Fracture2DResult",
     "NaturalConvection2DResult",
     "Elastodynamics3DResult",
+    "J2Plasticity2DResult",
+    "JouleElectroThermal2DResult",
 ]

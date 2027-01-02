@@ -15,7 +15,7 @@
     "T_in_C": 25.00,
     "v0_scalar_gs_pinfin": {
       "grid": "21x21x11",
-      "elapsed_ms": 2742.03,
+      "elapsed_ms": 2688.05,
       "iterations": 48650,
       "rel_residual_inf": 9.958291e-13,
       "energy_balance_rel_err": 1.165017e-11,
@@ -26,17 +26,17 @@
     },
     "v19_avx2_omp_speedup_grid": {
       "grid": "21x21x11",
-      "elapsed_ms": 34.65,
+      "elapsed_ms": 25.95,
       "iterations": 32,
-      "speedup_vs_v0": 79.13,
+      "speedup_vs_v0": 103.58,
       "rel_residual_inf": 7.842599e-13,
       "energy_balance_rel_err": 5.582024e-14,
       "oracle_pass": true
     },
     "v19_avx2_omp_pinfin": {
-      "elapsed_ms": 95.32,
+      "elapsed_ms": 70.08,
       "iterations": 48,
-      "speedup_vs_v0": 79.13,
+      "speedup_vs_v0": 103.58,
       "rel_residual_inf": 7.902685e-12,
       "energy_balance_rel_err": 2.463594e-13,
       "T_max_C": 166.2668,
@@ -46,7 +46,7 @@
       "oracle_pass": true
     },
     "v19_avx2_omp_flat": {
-      "elapsed_ms": 84.78,
+      "elapsed_ms": 51.75,
       "iterations": 39,
       "rel_residual_inf": 9.611469e-12,
       "energy_balance_rel_err": 2.501110e-14,
@@ -85,15 +85,15 @@
     "reciprocity_rel_err": 1.033794e-13,
     "reciprocity_pass": true,
     "v0_serial_sweep": {
-      "elapsed_ms": 483.07,
+      "elapsed_ms": 470.47,
       "max_coupled_rel_res": 7.385647e-12,
       "oracle_pass": true
     },
     "v20_baseline_7mm": {
       "thickness_mm": 7.0,
       "eta_s": 0.015,
-      "elapsed_ms": 187.45,
-      "speedup_vs_v0": 2.58,
+      "elapsed_ms": 169.74,
+      "speedup_vs_v0": 2.77,
       "peak_spl_db": 129.584,
       "peak_freq_hz": 419.05,
       "mean_spl_db": 93.838,
@@ -104,7 +104,7 @@
     "v20_tuned_11mm": {
       "thickness_mm": 11.0,
       "eta_s": 0.06,
-      "elapsed_ms": 163.47,
+      "elapsed_ms": 166.28,
       "peak_spl_db": 120.683,
       "peak_freq_hz": 716.67,
       "mean_spl_db": 88.281,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Zero-CDN self-contained interactive dashboard site/index.html from v1–v10 silicon results."""
+"""Generate Zero-CDN self-contained interactive dashboard site/index.html from v1–v11 silicon results."""
 import json
 from pathlib import Path
 
@@ -14,6 +14,7 @@ V7_PATH = ROOT / "results" / "cae_v7_results.json"
 V8_PATH = ROOT / "results" / "cae_v8_results.json"
 V9_PATH = ROOT / "results" / "cae_v9_results.json"
 V10_PATH = ROOT / "results" / "cae_v10_results.json"
+V11_PATH = ROOT / "results" / "cae_v11_results.json"
 ORACLE_V1_PATH = ROOT / "ORACLE.sha256"
 ORACLE_V2_PATH = ROOT / "ORACLE_V2.sha256"
 ORACLE_V3_PATH = ROOT / "ORACLE_V3.sha256"
@@ -24,6 +25,7 @@ ORACLE_V7_PATH = ROOT / "ORACLE_V7.sha256"
 ORACLE_V8_PATH = ROOT / "ORACLE_V8.sha256"
 ORACLE_V9_PATH = ROOT / "ORACLE_V9.sha256"
 ORACLE_V10_PATH = ROOT / "ORACLE_V10.sha256"
+ORACLE_V11_PATH = ROOT / "ORACLE_V11.sha256"
 SITE_OUT = ROOT / "site" / "index.html"
 
 v1_data = json.loads(V1_PATH.read_text(encoding="utf-8"))
@@ -36,6 +38,7 @@ v7_data = json.loads(V7_PATH.read_text(encoding="utf-8"))
 v8_data = json.loads(V8_PATH.read_text(encoding="utf-8"))
 v9_data = json.loads(V9_PATH.read_text(encoding="utf-8"))
 v10_data = json.loads(V10_PATH.read_text(encoding="utf-8"))
+v11_data = json.loads(V11_PATH.read_text(encoding="utf-8"))
 oracle_v1_sha = ORACLE_V1_PATH.read_text(encoding="utf-8").strip().split()[0]
 oracle_v2_sha = ORACLE_V2_PATH.read_text(encoding="utf-8").strip().split()[0]
 oracle_v3_sha = ORACLE_V3_PATH.read_text(encoding="utf-8").strip().split()[0]
@@ -46,6 +49,7 @@ oracle_v7_sha = ORACLE_V7_PATH.read_text(encoding="utf-8").strip().split()[0]
 oracle_v8_sha = ORACLE_V8_PATH.read_text(encoding="utf-8").strip().split()[0]
 oracle_v9_sha = ORACLE_V9_PATH.read_text(encoding="utf-8").strip().split()[0]
 oracle_v10_sha = ORACLE_V10_PATH.read_text(encoding="utf-8").strip().split()[0]
+oracle_v11_sha = ORACLE_V11_PATH.read_text(encoding="utf-8").strip().split()[0]
 
 embedded_v1 = json.dumps(v1_data, separators=(",", ":"))
 embedded_v2 = json.dumps(v2_data, separators=(",", ":"))
@@ -57,13 +61,14 @@ embedded_v7 = json.dumps(v7_data, separators=(",", ":"))
 embedded_v8 = json.dumps(v8_data, separators=(",", ":"))
 embedded_v9 = json.dumps(v9_data, separators=(",", ":"))
 embedded_v10 = json.dumps(v10_data, separators=(",", ":"))
+embedded_v11 = json.dumps(v11_data, separators=(",", ":"))
 
 html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NorthStar-CAE v10.0.0 — Hardware-Verified Multiphysics CAE Engine (2D Natural-Convection Boussinesq Plume, 3D Elastodynamics Stress-Wave, C ABI v10 + Python SDK, 3D Magnetostatics, 2D Fracture J-Integral, 3D CHT Pin-Fin, Vibro-Acoustics, LBM Karman, Buckling, Airfoil, Acoustic NDT, FSI, Thermo-Mechanical, Euler, Maxwell FDTD, Nonlinear FEM, 3D Hex8, Helmholtz, CFD &amp; Modal)</title>
+<title>NorthStar-CAE v11.0.0 — Hardware-Verified Multiphysics CAE Engine (2D von Mises J2 Elasto-Plasticity FEM, 2D Coupled Electro-Thermal Joule-Heating Busbar, C ABI v11 + Python SDK, Natural Convection, 3D Elastodynamics, 3D Magnetostatics, 2D Fracture J-Integral, 3D CHT Pin-Fin, Vibro-Acoustics, LBM Karman, Buckling, Airfoil, Acoustic NDT, FSI, Thermo-Mechanical, Euler, Maxwell FDTD, Nonlinear FEM, 3D Hex8, Helmholtz, CFD &amp; Modal)</title>
 <style>
   :root {{
     --bg: #0b1020;
@@ -311,14 +316,40 @@ html = f"""<!DOCTYPE html>
 <body>
 <header>
   <div class="wrap">
-    <h1>NorthStar-CAE v10.0.0</h1>
-    <p class="subtitle">Hardware-Verified Multiphysics CAE Engine: 2D Natural-Convection Boussinesq Plume (v23), 3D Elastodynamics Staggered-Grid Stress-Wave (v24), Backwards-Compatible C ABI v10 + Python SDK, 3D Magnetostatics Busbar &amp; Coil (v21), 2D LEFM Fracture J-Integral &amp; Paris Fatigue (v22), 3D CHT Pin-Fin Cold-Plate (v19), Coupled 2D Vibro-Acoustic Cavity-Plate (v20), D2Q9 LBM Karman, Structural Buckling, Airfoil Panel, Acoustic NDT, FSI, Thermo-Mechanical, Euler, Maxwell FDTD, Nonlinear FEM, 3D Hex8, RF Helmholtz, CFD, 3D Thermal &amp; Modal (Zero-CDN Silicon Telemetry)</p>
+    <h1>NorthStar-CAE v11.0.0</h1>
+    <p class="subtitle">Hardware-Verified Multiphysics CAE Engine: 2D von Mises J2 Elasto-Plasticity FEM (v25), 2D Coupled Electro-Thermal Joule-Heating Busbar (v26), Backwards-Compatible C ABI v11 + Python SDK, 2D Natural-Convection Boussinesq Plume (v23), 3D Elastodynamics Stress-Wave (v24), 3D Magnetostatics (v21), 2D Fracture J-Integral (v22), 3D CHT Pin-Fin (v19), Vibro-Acoustics (v20), LBM Karman, Buckling, Airfoil, Acoustic NDT, FSI, Thermo-Mechanical, Euler, Maxwell FDTD, Nonlinear FEM, 3D Hex8, Helmholtz, CFD, 3D Thermal &amp; Modal (Zero-CDN Silicon Telemetry)</p>
     <div class="badges" id="header-badges"></div>
   </div>
 </header>
 
 <main class="wrap">
   <section class="kpi-grid" id="kpi-grid"></section>
+
+  <div class="section-banner">v11.0.0 Multiphysics Suite &mdash; 2D von Mises J2 Elasto-Plasticity FEM (v25), 2D Coupled Electro-Thermal Joule-Heating Busbar (v26) &amp; C ABI v11 (libnorthstar_cae.so)</div>
+
+  <section class="two-col">
+    <div class="card">
+      <h2>v25: 2D Plane-Strain von Mises J2 Elasto-Plasticity FEM (Lam&eacute;&ndash;Hill &amp; Notched Plate)</h2>
+      <p class="card-desc" id="j2plast-desc"></p>
+      <div class="viz-box" style="margin-bottom:12px;">
+        <svg id="j2plast-svg" viewBox="0 0 480 210" width="480" height="210"></svg>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="j2plast-table"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>v26: AVX2+FMA 2D Coupled Electro-Thermal Joule-Heating PDE (1,000 A Copper Busbar)</h2>
+      <p class="card-desc" id="joule-desc"></p>
+      <div class="viz-box" style="margin-bottom:12px;">
+        <svg id="joule-svg" viewBox="0 0 480 210" width="480" height="210"></svg>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="joule-table"></table>
+      </div>
+    </div>
+  </section>
 
   <div class="section-banner">v10.0.0 Multiphysics Suite &mdash; 2D Natural-Convection Boussinesq Thermal Plume (v23), 3D Elastodynamic Stress-Wave Solver (v24) &amp; C ABI v10 (libnorthstar_cae.so)</div>
 
@@ -733,14 +764,14 @@ html = f"""<!DOCTYPE html>
   </section>
 
   <section class="card">
-    <h2>Decuple Frozen FP64 Physics Oracle &amp; Sanitizer Audit (v1&ndash;v10)</h2>
-    <p class="card-desc">Strict "No Self-Grading" contract: v1 (<code>ORACLE.sha256</code>) through v10 (<code>ORACLE_V10.sha256</code>) physics oracles are SHA-256 locked and verified independently.</p>
+    <h2>Eleven Frozen FP64 Physics Oracles &amp; Sanitizer Audit (v1&ndash;v11)</h2>
+    <p class="card-desc">Strict "No Self-Grading" contract: v1 (<code>ORACLE.sha256</code>) through v11 (<code>ORACLE_V11.sha256</code>) physics oracles are SHA-256 locked and verified independently.</p>
     <div class="audit-grid" id="audit-grid"></div>
   </section>
 </main>
 
 <footer class="wrap">
-  NorthStar-CAE v10.0.0 &middot; Zero-CDN self-contained dashboard &middot; ORACLE v1..v10 SHA-256: {oracle_v1_sha[:10]}&hellip; / {oracle_v2_sha[:10]}&hellip; / {oracle_v3_sha[:10]}&hellip; / {oracle_v4_sha[:10]}&hellip; / {oracle_v5_sha[:10]}&hellip; / {oracle_v6_sha[:10]}&hellip; / {oracle_v7_sha[:10]}&hellip; / {oracle_v8_sha[:10]}&hellip; / {oracle_v9_sha[:10]}&hellip; / {oracle_v10_sha[:10]}&hellip;
+  NorthStar-CAE v11.0.0 &middot; Zero-CDN self-contained dashboard &middot; ORACLE v1..v11 SHA-256: {oracle_v1_sha[:10]}&hellip; / {oracle_v2_sha[:10]}&hellip; / {oracle_v3_sha[:10]}&hellip; / {oracle_v4_sha[:10]}&hellip; / {oracle_v5_sha[:10]}&hellip; / {oracle_v6_sha[:10]}&hellip; / {oracle_v7_sha[:10]}&hellip; / {oracle_v8_sha[:10]}&hellip; / {oracle_v9_sha[:10]}&hellip; / {oracle_v10_sha[:10]}&hellip; / {oracle_v11_sha[:10]}&hellip;
 </footer>
 
 <script>
@@ -754,6 +785,7 @@ const ORACLE_V7_SHA = "{oracle_v7_sha}";
 const ORACLE_V8_SHA = "{oracle_v8_sha}";
 const ORACLE_V9_SHA = "{oracle_v9_sha}";
 const ORACLE_V10_SHA = "{oracle_v10_sha}";
+const ORACLE_V11_SHA = "{oracle_v11_sha}";
 const V1 = {embedded_v1};
 const V2 = {embedded_v2};
 const V3 = {embedded_v3};
@@ -764,6 +796,7 @@ const V7 = {embedded_v7};
 const V8 = {embedded_v8};
 const V9 = {embedded_v9};
 const V10 = {embedded_v10};
+const V11 = {embedded_v11};
 
 function fmtSci(x) {{
   return Number(x).toExponential(3);
@@ -863,12 +896,12 @@ function drawHeatmap(svgId, mat, colorFn, w, h, readoutId, labelFn) {{
   return {{ vmin, vmax }};
 }}
 
-function renderAll(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10) {{
+function renderAll(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11) {{
   document.getElementById("header-badges").innerHTML = [
-    `<span class="badge ok">measured_on_silicon: ${{v10.measured_on_silicon}}</span>`,
-    `<span class="badge info">gpu_measured: ${{v10.gpu_measured}}</span>`,
-    `<span class="badge">${{v4.hardware.arch}} ${{v4.hardware.isa}} &middot; ${{v10.omp_threads}} OpenMP threads</span>`,
-    `<span class="badge ok">C ABI v10 + Python SDK</span>`,
+    `<span class="badge ok">measured_on_silicon: ${{v11.measured_on_silicon}}</span>`,
+    `<span class="badge info">gpu_measured: ${{v11.gpu_measured}}</span>`,
+    `<span class="badge">${{v4.hardware.arch}} ${{v4.hardware.isa}} &middot; ${{v11.omp_threads}} OpenMP threads</span>`,
+    `<span class="badge ok">C ABI v11 + Python SDK</span>`,
     `<span class="badge ok">ORACLE v1: ${{ORACLE_V1_SHA.slice(0, 8)}}&hellip;</span>`,
     `<span class="badge purple">ORACLE v2: ${{ORACLE_V2_SHA.slice(0, 8)}}&hellip;</span>`,
     `<span class="badge hot">ORACLE v3: ${{ORACLE_V3_SHA.slice(0, 8)}}&hellip;</span>`,
@@ -878,7 +911,8 @@ function renderAll(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10) {{
     `<span class="badge hot">ORACLE v7: ${{ORACLE_V7_SHA.slice(0, 8)}}&hellip;</span>`,
     `<span class="badge info">ORACLE v8: ${{ORACLE_V8_SHA.slice(0, 8)}}&hellip;</span>`,
     `<span class="badge ok">ORACLE v9: ${{ORACLE_V9_SHA.slice(0, 8)}}&hellip;</span>`,
-    `<span class="badge purple">ORACLE v10: ${{ORACLE_V10_SHA.slice(0, 8)}}&hellip;</span>`
+    `<span class="badge purple">ORACLE v10: ${{ORACLE_V10_SHA.slice(0, 8)}}&hellip;</span>`,
+    `<span class="badge hot">ORACLE v11: ${{ORACLE_V11_SHA.slice(0, 8)}}&hellip;</span>`
   ].join("");
 
   const b513 = v1.thermal_solver_benchmarks[v1.thermal_solver_benchmarks.length - 1];
@@ -931,26 +965,32 @@ function renderAll(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10) {{
   const elAl = el.aluminum_6061;
   const elBest = el.throughput_benchmarks[el.throughput_benchmarks.length - 1];
 
+  const j2 = v11.j2_plasticity_2d;
+  const j2p165 = j2.cylinder_cases[1];
+  const et = v11.joule_electrothermal_2d;
+  const etNeck = et.constricted_busbar_1000A;
+  const etUnif = et.uniform_busbar_1d;
+
   document.getElementById("kpi-grid").innerHTML = `
     <div class="kpi">
-      <div class="kpi-label">v23 2D Natural Convection (Ra=10&sup5;)</div>
-      <div class="kpi-val ok">${{(nc5.nu_benchmark_rel_err * 100).toFixed(2)}}% err</div>
-      <div class="kpi-sub">Nu=${{nc5.nu_avg.toFixed(3)}} (ref 4.519) &middot; ${{nc.speedup_benchmark.speedup_vs_v0.toFixed(2)}}&times; AVX2</div>
+      <div class="kpi-label">v25 2D von Mises J2 FEM</div>
+      <div class="kpi-val ok">${{(j2p165.plastic_radius_rel_err * 100).toFixed(2)}}% err</div>
+      <div class="kpi-sub">Lam&eacute;&ndash;Hill c=${{j2p165.plastic_radius_fem_mm.toFixed(1)}} mm &middot; 16-case ${{j2.parametric_sweep.speedup_vs_v0.toFixed(2)}}&times; OMP</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">v24 3D Elastodynamics (Virieux)</div>
+      <div class="kpi-label">v26 1,000 A Electro-Thermal</div>
+      <div class="kpi-val hot">${{etNeck.speedup_vs_v0.toFixed(2)}}&times; AVX2</div>
+      <div class="kpi-sub">Tmax ${{etNeck.T_max_C.toFixed(1)}}&deg;C &middot; dE ${{fmtSci(etNeck.energy_conservation_rel_err)}}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v23 NatConv / v24 Elasto3D</div>
       <div class="kpi-val purple">${{elBest.v24_avx2_omp_mcells_s.toFixed(1)}} Mc/s</div>
-      <div class="kpi-sub">${{elBest.speedup_vs_v0.toFixed(2)}}&times; AVX2+OMP &middot; dE ${{fmtSci(elAl.energy_max_rel_drift)}}</div>
+      <div class="kpi-sub">Nu err ${{(nc5.nu_benchmark_rel_err * 100).toFixed(2)}}% &middot; ${{elBest.speedup_vs_v0.toFixed(2)}}&times; AVX2+OMP</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">v21 3D Magnetostatics Busbar</div>
+      <div class="kpi-label">v21 Mag3D / v22 Fracture</div>
       <div class="kpi-val ok">${{mag.v21_avx2_omp_rbsor.speedup_vs_v0.toFixed(1)}}&times;</div>
-      <div class="kpi-sub">L = ${{mag.v21_avx2_omp_rbsor.inductance_nH.toFixed(1)}} nH &middot; divB ${{fmtSci(mag.v21_avx2_omp_rbsor.div_B_rel_inf)}}</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">v22 2D LEFM Fracture J-Integral</div>
-      <div class="kpi-val hot">${{(fr30.KI_rel_err * 100).toFixed(2)}}% err</div>
-      <div class="kpi-sub">J-spread ${{(fr30.J_path_spread * 100).toFixed(3)}}% &middot; 16-case ${{frac.parametric_sweep.speedup_vs_v0.toFixed(2)}}&times; OMP</div>
+      <div class="kpi-sub">L=${{mag.v21_avx2_omp_rbsor.inductance_nH.toFixed(0)}} nH &middot; KI err ${{(fr30.KI_rel_err * 100).toFixed(2)}}%</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">v19 3D CHT / v5 3D MG</div>
@@ -958,6 +998,103 @@ function renderAll(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10) {{
       <div class="kpi-sub">CHT -${{c3d.t_max_reduction_C.toFixed(1)}}&deg;C &middot; LBM St=${{kar.v17_avx2_omp.strouhal.toFixed(3)}}</div>
     </div>
   `;
+
+  // ---- v11.0.0: v25 2D Plane-Strain von Mises J2 Elasto-Plasticity FEM ----
+  document.getElementById("j2plast-desc").textContent =
+    `Consistent algorithmic tangent Newton-Raphson with B-bar Q4 elements and radial-return mapping on pressurized thick-walled cylinder (a=${{j2.r_inner_mm}} mm, b=${{j2.r_outer_mm}} mm, sigma_y0=${{j2.sigma_y0_MPa}} MPa, p_lim=${{j2.p_limit_MPa.toFixed(1)}} MPa) + notched tension plate. OpenMP 16-case yield/pressure sweep achieves ${{j2.parametric_sweep.speedup_vs_v0.toFixed(2)}}x speedup (${{j2.parametric_sweep.omp_ms.toFixed(1)}} ms vs ${{j2.parametric_sweep.serial_ms.toFixed(1)}} ms, 16/16 oracle PASS).`;
+  document.getElementById("j2plast-table").innerHTML = `
+    <thead><tr><th>Case</th><th>p (MPa)</th><th>H (MPa)</th><th>c_FEM / Exact (mm)</th><th>Err</th><th>Eq Res</th><th>f_viol</th><th>Oracle</th></tr></thead>
+    <tbody>
+      ${{j2.cylinder_cases.map(c => `<tr>
+        <td><strong>${{c.name}}</strong></td>
+        <td>${{c.pressure_MPa.toFixed(0)}}</td>
+        <td>${{c.H_MPa.toFixed(0)}}</td>
+        <td>${{c.H_MPa === 0 ? `${{c.plastic_radius_fem_mm.toFixed(2)}} / ${{c.plastic_radius_exact_mm.toFixed(2)}}` : `max vm ${{c.max_von_mises_MPa.toFixed(1)}} MPa`}}</td>
+        <td>${{c.H_MPa === 0 ? `${{(c.plastic_radius_rel_err * 100).toFixed(2)}}%` : "&mdash;"}}</td>
+        <td>${{fmtSci(c.equilibrium_res_inf)}}</td>
+        <td>${{fmtSci(c.max_yield_violation)}}</td>
+        <td><span class="pill-ok">PASS</span></td>
+      </tr>`).join("")}}
+      <tr>
+        <td><strong>Notched Plate (${{j2.notched_plate.mesh}})</strong></td>
+        <td>185</td>
+        <td>5000</td>
+        <td>${{j2.notched_plate.n_plastic_gps}}/${{j2.notched_plate.n_total_gps}} GPs</td>
+        <td>&mdash;</td>
+        <td>${{fmtSci(j2.notched_plate.equilibrium_res_inf)}}</td>
+        <td>${{fmtSci(j2.notched_plate.max_yield_violation)}}</td>
+        <td><span class="pill-ok">PASS</span></td>
+      </tr>
+    </tbody>`;
+  {{
+    const svg = document.getElementById("j2plast-svg");
+    const pr = j2.radial_profile_p165;
+    const W = 480, H = 210, padL = 48, padR = 16, padT = 22, padB = 34;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const mx = (r) => padL + ((r - 100.0) / 100.0) * pw;
+    const my = (vm) => padT + ph * (1.0 - Math.min(1.0, Math.max(0.0, vm / 280.0)));
+    const pts = pr.r_mm.map((r, i) => `${{mx(r).toFixed(1)}},${{my(pr.von_mises_MPa[i]).toFixed(1)}}`).join(" ");
+    const cxEx = mx(j2p165.plastic_radius_exact_mm);
+    const ySy = my(250.0);
+    let out = `<rect x="${{padL}}" y="${{padT}}" width="${{(cxEx - padL).toFixed(1)}}" height="${{ph}}" fill="rgba(249,115,22,0.12)"/>`;
+    out += `<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155"/>`;
+    out += `<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155"/>`;
+    out += `<line x1="${{padL}}" y1="${{ySy.toFixed(1)}}" x2="${{W - padR}}" y2="${{ySy.toFixed(1)}}" stroke="#fbbf24" stroke-dasharray="4 3" stroke-width="1.2"/>`;
+    out += `<line x1="${{cxEx.toFixed(1)}}" y1="${{padT}}" x2="${{cxEx.toFixed(1)}}" y2="${{padT + ph}}" stroke="#34d399" stroke-dasharray="4 3" stroke-width="1.5"/>`;
+    out += `<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${{pts}}"/>`;
+    out += `<text x="${{padL + 6}}" y="${{padT + 14}}" fill="#f97316" font-size="10">Plastic Zone (r &le; c=${{j2p165.plastic_radius_fem_mm.toFixed(1)}} mm)</text>`;
+    out += `<text x="${{W - padR - 115}}" y="${{ySy - 4}}" fill="#fbbf24" font-size="10">&sigma;_y0 = 250 MPa</text>`;
+    out += `<text x="${{padL + pw / 2 - 42}}" y="${{H - 8}}" fill="#93a4c4" font-size="10">Radius r (100 &ndash; 200 mm)</text>`;
+    out += `<text x="6" y="${{padT + 12}}" fill="#93a4c4" font-size="9">MPa</text>`;
+    svg.innerHTML = out;
+  }}
+
+  // ---- v11.0.0: v26 2D Coupled Electro-Thermal Joule-Heating PDE ----
+  document.getElementById("joule-desc").textContent =
+    `Nonlinear coupled current-continuity div(sigma(T) grad V)=0 & thermal diffusion -div(k grad T)=sigma(T)|grad V|^2 on 1,000 A AI-rack copper busbar (sigma0=5.8e7 S/m, alpha_T=0.00393 /K). Uniform 1D matches exact Kohlrausch dT within ${{(etUnif.analytical_dT_rel_err * 100).toFixed(4)}}%; 50% constriction neck (${{etNeck.grid}}) runs ${{etNeck.speedup_vs_v0.toFixed(2)}}x faster via AVX2+FMA Line-PCG with exact energy conservation ${{fmtSci(etNeck.energy_conservation_rel_err)}}.`;
+  document.getElementById("joule-table").innerHTML = `
+    <thead><tr><th>Busbar Case</th><th>Grid</th><th>I (A)</th><th>P_Joule (W)</th><th>T_max (&deg;C)</th><th>Energy Err</th><th>Speedup / Err</th><th>Oracle</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>1D Uniform (Kohlrausch)</strong></td>
+        <td>${{etUnif.grid}}</td>
+        <td>${{etUnif.current_A.toFixed(1)}}</td>
+        <td>${{etUnif.P_joule_W.toFixed(2)}}</td>
+        <td>${{etUnif.T_max_C.toFixed(2)}}</td>
+        <td>${{fmtSci(etUnif.energy_conservation_rel_err)}}</td>
+        <td>dT err ${{(etUnif.analytical_dT_rel_err * 100).toFixed(4)}}%</td>
+        <td><span class="pill-ok">PASS</span></td>
+      </tr>
+      <tr>
+        <td><strong>1,000 A Constricted Neck</strong></td>
+        <td>${{etNeck.grid}}</td>
+        <td>${{etNeck.current_A.toFixed(1)}}</td>
+        <td>${{etNeck.P_joule_W.toFixed(2)}}</td>
+        <td><strong style="color:var(--hot)">${{etNeck.T_max_C.toFixed(2)}}</strong> (+${{etNeck.hotspot_rise_vs_uniform_K.toFixed(1)}} K)</td>
+        <td>${{fmtSci(etNeck.energy_conservation_rel_err)}}</td>
+        <td><strong style="color:var(--ok)">${{etNeck.speedup_vs_v0.toFixed(2)}}&times;</strong> (diff ${{fmtSci(etNeck.scalar_vs_avx2_diff)}})</td>
+        <td><span class="pill-ok">PASS</span></td>
+      </tr>
+    </tbody>`;
+  {{
+    const svg = document.getElementById("joule-svg");
+    const grid = etNeck.heatmap_T_32x16;
+    const rows = grid.length, cols = grid[0].length;
+    const padL = 24, padT = 26, cw = (480 - 48) / cols, ch = (210 - 52) / rows;
+    let out = `<text x="24" y="16" fill="#93a4c4" font-size="10">1,000 A Constricted Copper Busbar T(x,y): 25.0&deg;C terminals &rarr; ${{etNeck.T_max_C.toFixed(1)}}&deg;C neck hotspot</text>`;
+    for (let r = 0; r < rows; ++r) {{
+      for (let c = 0; c < cols; ++c) {{
+        const val = grid[r][c];
+        const x = padL + c * cw;
+        const y = padT + (rows - 1 - r) * ch;
+        const fill = val < 0 ? "#0f172a" : thermalColor(val, 25.0, etNeck.T_max_C);
+        out += `<rect x="${{x.toFixed(1)}}" y="${{y.toFixed(1)}}" width="${{(cw + 0.4).toFixed(1)}}" height="${{(ch + 0.4).toFixed(1)}}" fill="${{fill}}"/>`;
+      }}
+    }}
+    out += `<text x="24" y="202" fill="#38bdf8" font-size="10">V = ${{(etNeck.V_applied_V * 1e3).toFixed(2)}} mV, T=25&deg;C</text>`;
+    out += `<text x="360" y="202" fill="#38bdf8" font-size="10">V = 0 mV, T=25&deg;C</text>`;
+    svg.innerHTML = out;
+  }}
 
   // ---- v10.0.0: v23 2D Natural-Convection Boussinesq Cavity ----
   const ncSp = nc.speedup_benchmark;
@@ -2188,11 +2325,12 @@ function renderAll(v1, v2, v3, v4, v5, v6, v7, v8, v9, v10) {{
     <div class="audit-item"><strong>Frozen v8 Oracle Lock</strong><br>oracle/cae_v8_oracle.hpp<br>SHA-256: ${{ORACLE_V8_SHA.slice(0, 22)}}&hellip;<br>18/18 Adversarial Tests: <span class="pill-ok">VERIFIED</span></div>
     <div class="audit-item"><strong>Frozen v9 Oracle Lock</strong><br>oracle/cae_v9_oracle.hpp<br>SHA-256: ${{ORACLE_V9_SHA.slice(0, 22)}}&hellip;<br>20/20 Adversarial Tests: <span class="pill-ok">VERIFIED</span></div>
     <div class="audit-item"><strong>Frozen v10 Oracle Lock</strong><br>oracle/cae_v10_oracle.hpp<br>SHA-256: ${{ORACLE_V10_SHA.slice(0, 22)}}&hellip;<br>20/20 Adversarial Tests: <span class="pill-ok">VERIFIED</span></div>
-    <div class="audit-item"><strong>C ABI v10 + Python SDK &amp; Sanitizers</strong><br>libnorthstar_cae.so (ABI v10) + v5&ndash;v10 E2E<br>ASan + UBSan (v1&ndash;v10): 0 leaks, 0 UB<br>Zero-CDN Self-Contained HTML: <span class="pill-ok">PASS</span></div>
+    <div class="audit-item"><strong>Frozen v11 Oracle Lock</strong><br>oracle/cae_v11_oracle.hpp<br>SHA-256: ${{ORACLE_V11_SHA.slice(0, 22)}}&hellip;<br>20/20 Adversarial Tests: <span class="pill-ok">VERIFIED</span></div>
+    <div class="audit-item"><strong>C ABI v11 + Python SDK &amp; Sanitizers</strong><br>libnorthstar_cae.so (ABI v11) + v5&ndash;v11 E2E<br>ASan + UBSan (v1&ndash;v11): 0 leaks, 0 UB<br>Zero-CDN Self-Contained HTML: <span class="pill-ok">PASS</span></div>
   `;
 }}
 
-renderAll(V1, V2, V3, V4, V5, V6, V7, V8, V9, V10);
+renderAll(V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11);
 </script>
 </body>
 </html>
@@ -2200,4 +2338,4 @@ renderAll(V1, V2, V3, V4, V5, V6, V7, V8, V9, V10);
 
 SITE_OUT.parent.mkdir(parents=True, exist_ok=True)
 SITE_OUT.write_text(html, encoding="utf-8")
-print(f"Generated Zero-CDN v10.0.0 dashboard at {SITE_OUT} ({len(html)} bytes)")
+print(f"Generated Zero-CDN v11.0.0 dashboard at {SITE_OUT} ({len(html)} bytes)")

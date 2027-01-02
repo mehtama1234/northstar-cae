@@ -1,14 +1,45 @@
-# NorthStar-CAE v10.0.0
+# NorthStar-CAE v11.0.0
 
-**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Backwards-Compatible C ABI v10 (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: 2D Natural-Convection Boussinesq Thermal Plume (De Vahl Davis), 3D Elastodynamic Stress-Wave Solver (Virieux Staggered-Grid), 3D Magnetostatics Busbar & Coil, 2D LEFM Fracture-Mechanics J-Integral & Paris Fatigue Life, 3D CHT Pin-Fin Liquid-Cooled Cold-Plate, Coupled 2D Vibro-Acoustic Structural-Plate & Acoustic-Cavity, D2Q9 LBM Navier-Stokes & Karman Vortex Street, Structural Buckling Eigenvalue (Euler Columns & Kirchhoff Plates), 2D Airfoil Vortex-Panel Aerodynamics, 2D Acoustic / Ultrasonic NDT Wave Engine, Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
+**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Backwards-Compatible C ABI v11 (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: 2D Plane-Strain von Mises $J_2$ Elasto-Plasticity Return-Mapping FEM (Lamé–Hill & Notched Plate), 2D Coupled Electro-Thermal Joule-Heating PDE (1,000 A Copper Busbar with $\sigma(T)$), 2D Natural-Convection Boussinesq Thermal Plume (De Vahl Davis), 3D Elastodynamic Stress-Wave Solver (Virieux Staggered-Grid), 3D Magnetostatics Busbar & Coil, 2D LEFM Fracture-Mechanics J-Integral & Paris Fatigue Life, 3D CHT Pin-Fin Liquid-Cooled Cold-Plate, Coupled 2D Vibro-Acoustic Structural-Plate & Acoustic-Cavity, D2Q9 LBM Navier-Stokes & Karman Vortex Street, Structural Buckling Eigenvalue (Euler Columns & Kirchhoff Plates), 2D Airfoil Vortex-Panel Aerodynamics, 2D Acoustic / Ultrasonic NDT Wave Engine, Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
 
-NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every 2D natural-convection Boussinesq cavity solve, 3D elastodynamic stress-wave propagation & symplectic energy run, 3D magnetostatic vector-potential/flux/inductance solve, 2D LEFM crack-tip $J$-integral & Paris fatigue life solve, 3D CHT cold-plate solve, coupled 2D vibro-acoustic frequency-response solve, D2Q9 LBM Navier-Stokes Poiseuille/Karman flow solve, linearized structural buckling eigenpair (Euler columns & Kirchhoff plates), 2D airfoil vortex-panel potential-flow lift/pressure solve, 2D acoustic/ultrasonic NDT wavefield, coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against ten independent, SHA-256 locked FP64 physics oracles (`ORACLE.sha256` through `ORACLE_V10.sha256`).
+NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every 2D von Mises $J_2$ elasto-plasticity return-mapping FEM solve, 2D coupled electro-thermal Joule-heating solve, 2D natural-convection Boussinesq cavity solve, 3D elastodynamic stress-wave propagation & symplectic energy run, 3D magnetostatic vector-potential/flux/inductance solve, 2D LEFM crack-tip $J$-integral & Paris fatigue life solve, 3D CHT cold-plate solve, coupled 2D vibro-acoustic frequency-response solve, D2Q9 LBM Navier-Stokes Poiseuille/Karman flow solve, linearized structural buckling eigenpair (Euler columns & Kirchhoff plates), 2D airfoil vortex-panel potential-flow lift/pressure solve, 2D acoustic/ultrasonic NDT wavefield, coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against eleven independent, SHA-256 locked FP64 physics oracles (`ORACLE.sha256` through `ORACLE_V11.sha256`).
 
 ---
 
 ## Verified Silicon Results (`x86_64` Intel Xeon, 4 cores, AVX2+FMA, `g++ 13.3.0 -O3 -march=native -fopenmp`)
 
-> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json) through [`results/cae_v10_results.json`](results/cae_v10_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json) through [`results/cae_v11_results.json`](results/cae_v11_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+
+---
+
+### v11.0.0 Multiphysics Suite (2D von Mises $J_2$ Elasto-Plasticity FEM, 2D Coupled Electro-Thermal Joule-Heating Busbar & C ABI v11)
+
+#### 1. `v25` 2D Plane-Strain von Mises $J_2$ Elasto-Plasticity Return-Mapping FEM (`B-bar` Q4 + Consistent Algorithmic Tangent)
+
+Incremental Newton-Raphson with exact radial-return mapping and selective volumetric `B-bar` Q4 elements on an internally pressurized thick-walled steel cylinder (`a = 100 mm`, `b = 200 mm`, `E = 210 GPa`, `ν = 0.30`, `σ_y0 = 250 MPa`, analytical Lamé–Hill first yield `p_y = 108.25 MPa`, limit pressure `p_lim = 200.10 MPa`) and a notched tension plate (`H = 5 GPa`):
+
+| Case (`24×20` Cyl / `18×22` Notch) | `p` (MPa) | `H` (MPa) | `c_FEM / c_Exact` (mm) | Rel Err | Equilibrium `\|\|f_int - f_ext\|\|_inf` | Max Yield Viol `f` | Oracle |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **Lamé–Hill Cylinder (`p=140`)** | `140` | `0` | `116.65 / 116.84` | **`0.16%`** | `1.62e-11` | `8.53e-14` | **PASS** |
+| **Lamé–Hill Cylinder (`p=165`)** | `165` | `0` | `135.38 / 134.82` | **`0.42%`** | `1.78e-11` | `1.14e-13` | **PASS** |
+| **Lamé–Hill Cylinder (`p=180`)** | `180` | `0` | `149.96 / 149.77` | **`0.13%`** | `3.31e-11` | `1.14e-13` | **PASS** |
+| **Hardening Cylinder (`p=165`)** | `165` | `5,000` | `max σ_vm = 255.14 MPa` | — | `2.43e-11` | `1.14e-13` | **PASS** |
+| **Notched Tension Plate** | `185` | `5,000` | `18/1,584 GPs plastic` | — | `4.09e-12` | `< 1e-12` | **PASS** |
+
+- **4-Core OpenMP 16-Case Parametric Yield/Pressure Sweep (`24×20`):** `16/16` oracle-verified (`max c_err = 1.19% < 3%`, `max eq_res < 1e-10`), achieving **`2.47×` OpenMP speedup** (`199.79 ms` vs `492.76 ms` serial).
+
+#### 2. `v26` AVX2+FMA 2D Coupled Electro-Thermal Joule-Heating PDE ($\sigma(T) = \sigma_0 / (1 + \alpha_T (T - T_0))$)
+
+Nonlinear Picard-coupled current-continuity $\nabla\cdot(\sigma(T)\nabla V) = 0$ and thermal diffusion $-\nabla\cdot(k\nabla T) = \sigma(T)|\nabla V|^2$ on a `1,000 A` AI-rack copper busbar (`200 × 40 × 2 mm`, `σ_0 = 5.8e7 S/m`, `α_T = 0.00393 /K`, `k = 390 W/(m·K)`, `T_0 = 25 °C`):
+
+| Configuration | Grid | Current `I` (A) | `P_Joule` (W) | `T_max` (°C) | Energy Conservation `\|P - Q_out\|/P` | Speedup / Analytical | Oracle |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
+| **1D Uniform Copper Busbar** | `128×32` | `1,000.00` | `47.48` | `63.93` | **`1.71e-13`** | Kohlrausch `ΔT` err **`0.0031%`** (`38.929 / 38.930 K`) | **PASS** |
+| **1,000 A Constricted Neck (`50%`)** | `192×96` | `1,000.00` | `70.40` | **`104.67`** (`+40.74 K`) | **`8.66e-13`** | **`3.82×` AVX2+FMA Line-PCG** (`262.86 ms` vs `1,004.56 ms`), diff `1.15e-13` | **PASS** |
+
+#### 3. Backwards-Compatible C ABI v11 (`lib/libnorthstar_cae.so`) & Zero-Dependency Python `ctypes` SDK
+
+Bumps `ns_cae_version() -> "11.0.0"` and `ns_cae_abi_version() -> 11`, preserves 100% of v5–v10 symbols, and exports **`ns_cae_j2_plasticity_2d`** and **`ns_cae_joule_electrothermal_2d`**, with `tests/test_cabi_v5.py` through `tests/test_cabi_v11.py` (7/7) and 20/20 v11 oracle + adversarial tests passing under ASan+UBSan (0 warnings, 0 leaks, 0 UB).
 
 ---
 

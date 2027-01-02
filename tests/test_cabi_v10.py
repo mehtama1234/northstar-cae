@@ -16,11 +16,11 @@ def main() -> int:
     print("=== NorthStar-CAE v10.0.0 C ABI + Python ctypes SDK E2E Test Suite ===")
     cae = NorthStarCAE()
 
-    # 1. Version & ABI v10 checks
+    # 1. Version & ABI checks (backwards-compatible with ABI >= 10)
     ver = cae.version()
     abi = cae.abi_version()
-    assert ver == "10.0.0", f"Expected version 10.0.0, got {ver!r}"
-    assert abi == 10, f"Expected ABI version 10, got {abi}"
+    assert int(ver.split(".")[0]) >= 10, f"Expected version >= 10.0.0, got {ver!r}"
+    assert abi >= 10, f"Expected ABI version >= 10, got {abi}"
     print(f"  [PASS] 1. ns_cae_version()={ver}, ns_cae_abi_version()={abi}")
 
     # 2. 2D Natural Convection Boussinesq Cavity (Ra=1e4, 65x65, Pr=0.71) via C ABI
