@@ -11,10 +11,10 @@ extern "C" {
 #define NS_CAE_API
 #endif
 
-/* Library semantic version string (e.g. "7.0.0") */
+/* Library semantic version string (e.g. "8.0.0") */
 NS_CAE_API const char* ns_cae_version(void);
 
-/* Binary C ABI version integer (7 for v7.0.0; backwards-compatible with v5 & v6) */
+/* Binary C ABI version integer (8 for v8.0.0; backwards-compatible with v5–v7) */
 NS_CAE_API int ns_cae_abi_version(void);
 
 /*
@@ -208,6 +208,55 @@ NS_CAE_API int ns_cae_buckling_plate(
     double* exact_ncr_out,
     double* eigen_res_out,
     double* analytical_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * 3D Conjugate Heat Transfer (CHT) Pin-Fin Liquid-Cooled Cold-Plate Solver (v19 AVX2+OMP BiCGSTAB)
+ *   nx, ny, nz: 3D Cartesian grid dimensions (nx >= 8, ny >= 8, 6 <= nz <= 128)
+ *   has_pin_fins: 0 = flat copper baseplate, 1 = 3D copper pin-fin array
+ *   total_power_w: bottom GPU die thermal load in Watts (> 0, e.g. 1000.0)
+ *   mass_flow_kg_s: liquid coolant mass flow rate in kg/s (> 0, e.g. 0.06)
+ *   T_out: optional caller buffer of length nx * ny * nz (deg C), or NULL
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_cht_3d_coldplate(
+    int nx,
+    int ny,
+    int nz,
+    int has_pin_fins,
+    double total_power_w,
+    double mass_flow_kg_s,
+    double* T_out,
+    double* T_max_out,
+    double* T_out_bulk_out,
+    double* rel_res_out,
+    double* energy_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out);
+
+/*
+ * Coupled 2D Vibro-Acoustic Structural-Plate & Acoustic-Cavity Sweep (v20 Banded LU + OpenMP)
+ *   nx_e, ny_e: Q2 cavity & Hermite plate element counts (nx_e >= 4, ny_e >= 3)
+ *   thickness: flexible aluminum panel thickness in meters (> 0, e.g. 0.007)
+ *   eta_s: structural hysteretic loss factor (>= 0, e.g. 0.015)
+ *   f_min_hz, f_max_hz: frequency sweep bounds in Hz (0 < f_min_hz < f_max_hz)
+ *   n_freqs: number of frequencies in sweep (>= 2, e.g. 64)
+ *   spl_db_out: optional caller buffer of length n_freqs (dB re 20 uPa), or NULL
+ *   Returns 0 on success, negative error code on invalid arguments or failure.
+ */
+NS_CAE_API int ns_cae_vibro_acoustic_sweep(
+    int nx_e,
+    int ny_e,
+    double thickness,
+    double eta_s,
+    double f_min_hz,
+    double f_max_hz,
+    int n_freqs,
+    double* spl_db_out,
+    double* peak_spl_db_out,
+    double* peak_freq_hz_out,
+    double* max_rel_res_out,
     double* elapsed_ms_out,
     int* oracle_pass_out);
 

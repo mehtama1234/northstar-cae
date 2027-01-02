@@ -16,11 +16,11 @@ def main() -> int:
     print("=== NorthStar-CAE v7.0.0 C ABI + Python ctypes SDK E2E Test Suite ===")
     cae = NorthStarCAE()
 
-    # 1. Version & ABI v7 checks
+    # 1. Version & ABI checks (backwards-compatible with ABI >= 7)
     ver = cae.version()
     abi = cae.abi_version()
-    assert ver == "7.0.0", f"Expected version 7.0.0, got {ver!r}"
-    assert abi == 7, f"Expected ABI version 7, got {abi}"
+    assert int(ver.split(".")[0]) >= 7, f"Expected version >= 7.0.0, got {ver!r}"
+    assert abi >= 7, f"Expected ABI version >= 7, got {abi}"
     print(f"  [PASS] 1. ns_cae_version()={ver}, ns_cae_abi_version()={abi}")
 
     # 2. D2Q9 LBM Poiseuille Channel Flow via C ABI

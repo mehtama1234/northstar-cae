@@ -4,6 +4,7 @@
 #include "../oracle/cae_v5_oracle.hpp"
 #include "../oracle/cae_v6_oracle.hpp"
 #include "../oracle/cae_v7_oracle.hpp"
+#include "../oracle/cae_v8_oracle.hpp"
 #include "../oracle/pde_oracle.hpp"
 #include "../solvers/v10_euler_hllc.hpp"
 #include "../solvers/v11_maxwell_fdtd.hpp"
@@ -12,6 +13,8 @@
 #include "../solvers/v16_acoustic_wave_2d.hpp"
 #include "../solvers/v17_lbm_karman.hpp"
 #include "../solvers/v18_buckling_eigen.hpp"
+#include "../solvers/v19_3d_cht_coldplate.hpp"
+#include "../solvers/v20_vibro_acoustics.hpp"
 #include "../solvers/v2_avx2_multigrid.hpp"
 
 #include <algorithm>
@@ -23,11 +26,11 @@
 extern "C" {
 
 const char* ns_cae_version(void) {
-    return "7.0.0";
+    return "8.0.0";
 }
 
 int ns_cae_abi_version(void) {
-    return 7;
+    return 8;
 }
 
 int ns_cae_thermal_mg_2d(
@@ -492,6 +495,113 @@ int ns_cae_buckling_plate(
         }
         if (oracle_pass_out != nullptr) {
             *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_cht_3d_coldplate(
+    int nx,
+    int ny,
+    int nz,
+    int has_pin_fins,
+    double total_power_w,
+    double mass_flow_kg_s,
+    double* T_out,
+    double* T_max_out,
+    double* T_out_bulk_out,
+    double* rel_res_out,
+    double* energy_err_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx < 8 || ny < 8 || nz < 6 || nz > 128 ||
+            (has_pin_fins != 0 && has_pin_fins != 1) ||
+            !std::isfinite(total_power_w) || total_power_w <= 0.0 ||
+            !std::isfinite(mass_flow_kg_s) || mass_flow_kg_s <= 0.0) {
+            return -1;
+        }
+        const auto prob = northstar::oracle::make_cht3d_coldplate(
+            nx, ny, nz, has_pin_fins != 0, total_power_w, mass_flow_kg_s);
+        std::vector<double> T;
+        const auto st = northstar::solvers::solve_v19_cht3d_avx2_bicgstab(prob, T, 1e-11, 2000);
+        const auto ver = northstar::oracle::verify_cht3d_pde(prob, T, 1e-10, 1e-10);
+
+        if (T_out != nullptr) {
+            std::memcpy(T_out, T.data(), T.size() * sizeof(double));
+        }
+        if (T_max_out != nullptr) {
+            *T_max_out = ver.T_max;
+        }
+        if (T_out_bulk_out != nullptr) {
+            *T_out_bulk_out = ver.T_out_bulk;
+        }
+        if (rel_res_out != nullptr) {
+            *rel_res_out = ver.rel_residual_inf;
+        }
+        if (energy_err_out != nullptr) {
+            *energy_err_out = ver.energy_balance_rel_err;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = ver.passed ? 1 : 0;
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+int ns_cae_vibro_acoustic_sweep(
+    int nx_e,
+    int ny_e,
+    double thickness,
+    double eta_s,
+    double f_min_hz,
+    double f_max_hz,
+    int n_freqs,
+    double* spl_db_out,
+    double* peak_spl_db_out,
+    double* peak_freq_hz_out,
+    double* max_rel_res_out,
+    double* elapsed_ms_out,
+    int* oracle_pass_out) {
+    try {
+        if (nx_e < 4 || ny_e < 3 ||
+            !std::isfinite(thickness) || thickness <= 0.0 ||
+            !std::isfinite(eta_s) || eta_s < 0.0 ||
+            !std::isfinite(f_min_hz) || f_min_hz <= 0.0 ||
+            !std::isfinite(f_max_hz) || f_max_hz <= f_min_hz ||
+            n_freqs < 2) {
+            return -1;
+        }
+        const auto prob =
+            northstar::oracle::make_vibro_acoustic_cavity(nx_e, ny_e, thickness, eta_s, 0.005);
+        const auto mat = northstar::oracle::assemble_vibro_acoustic_matrices(prob);
+        const auto st = northstar::solvers::solve_v20_vibro_acoustic_sweep(
+            prob, mat, f_min_hz, f_max_hz, n_freqs, true);
+
+        if (spl_db_out != nullptr) {
+            std::memcpy(spl_db_out, st.spl_db.data(), st.spl_db.size() * sizeof(double));
+        }
+        if (peak_spl_db_out != nullptr) {
+            *peak_spl_db_out = st.peak_spl_db;
+        }
+        if (peak_freq_hz_out != nullptr) {
+            *peak_freq_hz_out = st.peak_freq_hz;
+        }
+        if (max_rel_res_out != nullptr) {
+            *max_rel_res_out = st.max_coupled_rel_res;
+        }
+        if (elapsed_ms_out != nullptr) {
+            *elapsed_ms_out = st.elapsed_ms;
+        }
+        if (oracle_pass_out != nullptr) {
+            *oracle_pass_out = st.all_oracle_pass ? 1 : 0;
         }
         return 0;
     } catch (...) {

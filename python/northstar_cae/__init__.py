@@ -1,4 +1,4 @@
-"""NorthStar-CAE v7.0.0 — Zero-Dependency Python ctypes SDK for libnorthstar_cae.so."""
+"""NorthStar-CAE v8.0.0 — Zero-Dependency Python ctypes SDK for libnorthstar_cae.so."""
 
 from __future__ import annotations
 
@@ -137,6 +137,38 @@ class BucklingPlateResult:
     oracle_pass: bool
 
 
+@dataclass
+class Cht3DResult:
+    nx: int
+    ny: int
+    nz: int
+    has_pin_fins: bool
+    T: List[float]
+    T_max: float
+    T_out_bulk: float
+    rel_residual_inf: float
+    energy_err: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
+@dataclass
+class VibroAcousticSweepResult:
+    nx_e: int
+    ny_e: int
+    thickness: float
+    eta_s: float
+    f_min_hz: float
+    f_max_hz: float
+    n_freqs: int
+    spl_db: List[float]
+    peak_spl_db: float
+    peak_freq_hz: float
+    max_rel_res: float
+    elapsed_ms: float
+    oracle_pass: bool
+
+
 class NorthStarCAE:
     """Zero-dependency ctypes wrapper around libnorthstar_cae.so."""
 
@@ -216,6 +248,20 @@ class NorthStarCAE:
             c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
         ]
         self._lib.ns_cae_buckling_plate.restype = ctypes.c_int
+
+        self._lib.ns_cae_cht_3d_coldplate.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+            ctypes.c_double, ctypes.c_double,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_cht_3d_coldplate.restype = ctypes.c_int
+
+        self._lib.ns_cae_vibro_acoustic_sweep.argtypes = [
+            ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_double,
+            ctypes.c_double, ctypes.c_double, ctypes.c_int,
+            c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_dbl_p, c_int_p,
+        ]
+        self._lib.ns_cae_vibro_acoustic_sweep.restype = ctypes.c_int
 
     def version(self) -> str:
         raw = self._lib.ns_cae_version()
@@ -519,6 +565,79 @@ class NorthStarCAE:
             oracle_pass=bool(ok.value),
         )
 
+    def solve_cht_3d_coldplate(
+        self,
+        nx: int = 33,
+        ny: int = 33,
+        nz: int = 17,
+        has_pin_fins: bool = True,
+        total_power_w: float = 1000.0,
+        mass_flow_kg_s: float = 0.06,
+    ) -> Cht3DResult:
+        n = nx * ny * nz
+        T_buf = (ctypes.c_double * max(n, 1))()
+        t_max = ctypes.c_double(0.0)
+        t_out_bulk = ctypes.c_double(0.0)
+        rel_res = ctypes.c_double(0.0)
+        energy_err = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_cht_3d_coldplate(
+            nx, ny, nz, 1 if has_pin_fins else 0,
+            total_power_w, mass_flow_kg_s,
+            T_buf if n > 0 else None,
+            ctypes.byref(t_max), ctypes.byref(t_out_bulk),
+            ctypes.byref(rel_res), ctypes.byref(energy_err),
+            ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_cht_3d_coldplate failed with error code {rc}")
+        return Cht3DResult(
+            nx=nx, ny=ny, nz=nz, has_pin_fins=has_pin_fins,
+            T=list(T_buf[:n]),
+            T_max=float(t_max.value),
+            T_out_bulk=float(t_out_bulk.value),
+            rel_residual_inf=float(rel_res.value),
+            energy_err=float(energy_err.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
+    def solve_vibro_acoustic_sweep(
+        self,
+        nx_e: int = 12,
+        ny_e: int = 9,
+        thickness: float = 0.007,
+        eta_s: float = 0.015,
+        f_min_hz: float = 50.0,
+        f_max_hz: float = 800.0,
+        n_freqs: int = 64,
+    ) -> VibroAcousticSweepResult:
+        spl_buf = (ctypes.c_double * max(n_freqs, 1))()
+        peak_spl = ctypes.c_double(0.0)
+        peak_freq = ctypes.c_double(0.0)
+        max_res = ctypes.c_double(0.0)
+        elapsed = ctypes.c_double(0.0)
+        ok = ctypes.c_int(0)
+        rc = self._lib.ns_cae_vibro_acoustic_sweep(
+            nx_e, ny_e, thickness, eta_s, f_min_hz, f_max_hz, n_freqs,
+            spl_buf if n_freqs > 0 else None,
+            ctypes.byref(peak_spl), ctypes.byref(peak_freq),
+            ctypes.byref(max_res), ctypes.byref(elapsed), ctypes.byref(ok),
+        )
+        if rc != 0:
+            raise ValueError(f"ns_cae_vibro_acoustic_sweep failed with error code {rc}")
+        return VibroAcousticSweepResult(
+            nx_e=nx_e, ny_e=ny_e, thickness=thickness, eta_s=eta_s,
+            f_min_hz=f_min_hz, f_max_hz=f_max_hz, n_freqs=n_freqs,
+            spl_db=list(spl_buf[:n_freqs]),
+            peak_spl_db=float(peak_spl.value),
+            peak_freq_hz=float(peak_freq.value),
+            max_rel_res=float(max_res.value),
+            elapsed_ms=float(elapsed.value),
+            oracle_pass=bool(ok.value),
+        )
+
 
 __all__ = [
     "NorthStarCAE",
@@ -532,4 +651,6 @@ __all__ = [
     "LbmKarmanResult",
     "BucklingColumnResult",
     "BucklingPlateResult",
+    "Cht3DResult",
+    "VibroAcousticSweepResult",
 ]

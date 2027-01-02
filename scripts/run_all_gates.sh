@@ -8,11 +8,11 @@ mkdir -p build results lib
 export OMP_WAIT_POLICY="${OMP_WAIT_POLICY:-PASSIVE}"
 
 echo "========================================================================"
-echo " NorthStar-CAE v7.0.0 — Full Hardware-Verified Engineering Gate Suite"
+echo " NorthStar-CAE v8.0.0 — Full Hardware-Verified Engineering Gate Suite"
 echo "========================================================================"
 
 echo ""
-echo "[GATE 1] Verifying Frozen v1–v7 FP64 Physics Oracle SHA-256..."
+echo "[GATE 1] Verifying Frozen v1–v8 FP64 Physics Oracle SHA-256..."
 sha256sum -c ORACLE.sha256
 sha256sum -c ORACLE_V2.sha256
 sha256sum -c ORACLE_V3.sha256
@@ -20,9 +20,10 @@ sha256sum -c ORACLE_V4.sha256
 sha256sum -c ORACLE_V5.sha256
 sha256sum -c ORACLE_V6.sha256
 sha256sum -c ORACLE_V7.sha256
+sha256sum -c ORACLE_V8.sha256
 
 echo ""
-echo "[GATE 2] Compiling with -O3 -march=native -fopenmp -Wall -Wextra -Werror (0 warnings) & running v1–v7 adversarial oracle tests + C ABI v5/v6/v7 Python SDK..."
+echo "[GATE 2] Compiling with -O3 -march=native -fopenmp -Wall -Wextra -Werror (0 warnings) & running v1–v8 adversarial oracle tests + C ABI v5–v8 Python SDK..."
 PIDS=()
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle & PIDS+=($!)
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v2_oracle.cpp -o build/test_v2_oracle & PIDS+=($!)
@@ -33,8 +34,9 @@ PIDS=()
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v5_oracle.cpp -o build/test_v5_oracle & PIDS+=($!)
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v6_oracle.cpp -o build/test_v6_oracle & PIDS+=($!)
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v7_oracle.cpp -o build/test_v7_oracle & PIDS+=($!)
-g++ -std=c++20 -O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra -Werror cabi/northstar_cae_cabi.cpp -o lib/libnorthstar_cae.so & PIDS+=($!)
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v8_oracle.cpp -o build/test_v8_oracle & PIDS+=($!)
 for pid in "${PIDS[@]}"; do wait "$pid"; done
+g++ -std=c++20 -O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra -Werror cabi/northstar_cae_cabi.cpp -o lib/libnorthstar_cae.so
 ./build/test_oracle
 ./build/test_v2_oracle
 ./build/test_v3_oracle
@@ -42,15 +44,17 @@ for pid in "${PIDS[@]}"; do wait "$pid"; done
 ./build/test_v5_oracle
 ./build/test_v6_oracle
 ./build/test_v7_oracle
+./build/test_v8_oracle
 
 echo ""
-echo "[GATE 2b] Running Unified C ABI v7 (lib/libnorthstar_cae.so) & Python ctypes SDK E2E tests (v5/v6 backwards-compat + v7)..."
+echo "[GATE 2b] Running Unified C ABI v8 (lib/libnorthstar_cae.so) & Python ctypes SDK E2E tests (v5–v7 backwards-compat + v8)..."
 python3 tests/test_cabi_v5.py
 python3 tests/test_cabi_v6.py
 python3 tests/test_cabi_v7.py
+python3 tests/test_cabi_v8.py
 
 echo ""
-echo "[GATE 3] Compiling & running full v1–v7 Multiphysics CAE silicon benchmarks..."
+echo "[GATE 3] Compiling & running full v1–v8 Multiphysics CAE silicon benchmarks..."
 PIDS=()
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae.cpp -o build/bench_cae & PIDS+=($!)
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae_v2.cpp -o build/bench_cae_v2 & PIDS+=($!)
@@ -61,6 +65,7 @@ PIDS=()
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae_v5.cpp -o build/bench_cae_v5 & PIDS+=($!)
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae_v6.cpp -o build/bench_cae_v6 & PIDS+=($!)
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae_v7.cpp -o build/bench_cae_v7 & PIDS+=($!)
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_cae_v8.cpp -o build/bench_cae_v8 & PIDS+=($!)
 for pid in "${PIDS[@]}"; do wait "$pid"; done
 ./build/bench_cae
 ./build/bench_cae_v2
@@ -69,6 +74,7 @@ for pid in "${PIDS[@]}"; do wait "$pid"; done
 ./build/bench_cae_v5
 ./build/bench_cae_v6
 ./build/bench_cae_v7
+./build/bench_cae_v8
 
 python3 - <<'PY'
 import json
@@ -316,21 +322,56 @@ assert sw["passed_cases"] == sw["n_cases"] and sw["n_cases"] >= 64
 assert sw["max_eigen_rel_res"] < 1e-11
 assert sw["speedup_vs_v0"] >= 1.5
 
-print("[GATE 3 JSON AUDIT] results/cae_v1_results.json through cae_v7_results.json verified against all physics & speedup contracts.")
+# Audit v8 results
+with open("results/cae_v8_results.json", "r", encoding="utf-8") as f:
+    d8 = json.load(f)
+assert d8["version"] == "8.0.0"
+assert d8["measured_on_silicon"] is True
+assert d8["gpu_measured"] is False
+
+c3d = d8["cht_3d_coldplate"]
+assert c3d["cells"] == 33 * 33 * 17
+assert c3d["v0_scalar_gs_pinfin"]["oracle_pass"] is True
+assert c3d["v19_avx2_omp_speedup_grid"]["oracle_pass"] is True
+assert c3d["v19_avx2_omp_speedup_grid"]["speedup_vs_v0"] >= 10.0
+for key in ("v19_avx2_omp_pinfin", "v19_avx2_omp_flat"):
+    s = c3d[key]
+    assert s["oracle_pass"] is True, f"3D CHT {key} oracle failed"
+    assert s["rel_residual_inf"] < 1e-10
+    assert s["energy_balance_rel_err"] < 1e-10
+    assert s["monotonic"] is True
+assert c3d["v19_avx2_omp_pinfin"]["T_max_C"] < c3d["v19_avx2_omp_flat"]["T_max_C"] - 5.0
+
+va = d8["vibro_acoustics"]
+assert va["n_freqs"] == 64
+assert va["uncoupled_modes"]["oracle_pass"] is True
+assert va["uncoupled_modes"]["plate_f1_rel_err"] < 1e-4
+assert va["uncoupled_modes"]["cavity_f11_rel_err"] < 1e-4
+assert va["reciprocity_pass"] is True and va["reciprocity_rel_err"] < 1e-10
+assert va["v0_serial_sweep"]["oracle_pass"] is True
+assert va["v20_baseline_7mm"]["oracle_pass"] is True
+assert va["v20_tuned_11mm"]["oracle_pass"] is True
+assert va["v20_baseline_7mm"]["max_coupled_rel_res"] < 1e-11
+assert va["v20_tuned_11mm"]["max_coupled_rel_res"] < 1e-11
+assert va["v20_baseline_7mm"]["speedup_vs_v0"] >= 1.25
+assert va["peak_spl_reduction_db"] > 5.0
+
+print("[GATE 3 JSON AUDIT] results/cae_v1_results.json through cae_v8_results.json verified against all physics & speedup contracts.")
 PY
 
 python3 scripts/build_site.py
 python3 - <<'PY'
 html = open("site/index.html", "r", encoding="utf-8").read()
 assert "http://" not in html and "https://" not in html, "Zero-CDN violation in site/index.html!"
-assert "NorthStar-CAE v7.0.0" in html
+assert "NorthStar-CAE v8.0.0" in html
+assert "cht3d-svg" in html and "vibro-svg" in html
 assert "lbm-svg" in html and "buckling-svg" in html
 assert "airfoil-svg" in html and "acoustic-svg" in html
-print("[GATE 3 DASHBOARD AUDIT] site/index.html verified Zero-CDN self-contained (v1–v7).")
+print("[GATE 3 DASHBOARD AUDIT] site/index.html verified Zero-CDN self-contained (v1–v8).")
 PY
 
 echo ""
-echo "[GATE 4] ASan + UBSan Sanitizer Audit on v1–v7 oracle tests & smoke benchmarks..."
+echo "[GATE 4] ASan + UBSan Sanitizer Audit on v1–v8 oracle tests & smoke benchmarks..."
 ASAN_FLAGS="-std=c++20 -O2 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Werror"
 
 PIDS=()
@@ -344,19 +385,21 @@ PIDS=()
 g++ $ASAN_FLAGS tests/test_v5_oracle.cpp -o build/test_v5_oracle_asan & PIDS+=($!)
 g++ $ASAN_FLAGS tests/test_v6_oracle.cpp -o build/test_v6_oracle_asan & PIDS+=($!)
 g++ $ASAN_FLAGS tests/test_v7_oracle.cpp -o build/test_v7_oracle_asan & PIDS+=($!)
-g++ $ASAN_FLAGS bench/bench_cae.cpp -o build/bench_cae_asan & PIDS+=($!)
+g++ $ASAN_FLAGS tests/test_v8_oracle.cpp -o build/test_v8_oracle_asan & PIDS+=($!)
 for pid in "${PIDS[@]}"; do wait "$pid"; done
 
 PIDS=()
+g++ $ASAN_FLAGS bench/bench_cae.cpp -o build/bench_cae_asan & PIDS+=($!)
 g++ $ASAN_FLAGS bench/bench_cae_v2.cpp -o build/bench_cae_v2_asan & PIDS+=($!)
 g++ $ASAN_FLAGS bench/bench_cae_v3.cpp -o build/bench_cae_v3_asan & PIDS+=($!)
 g++ $ASAN_FLAGS bench/bench_cae_v4.cpp -o build/bench_cae_v4_asan & PIDS+=($!)
-g++ $ASAN_FLAGS bench/bench_cae_v5.cpp -o build/bench_cae_v5_asan & PIDS+=($!)
 for pid in "${PIDS[@]}"; do wait "$pid"; done
 
 PIDS=()
+g++ $ASAN_FLAGS bench/bench_cae_v5.cpp -o build/bench_cae_v5_asan & PIDS+=($!)
 g++ $ASAN_FLAGS bench/bench_cae_v6.cpp -o build/bench_cae_v6_asan & PIDS+=($!)
 g++ $ASAN_FLAGS bench/bench_cae_v7.cpp -o build/bench_cae_v7_asan & PIDS+=($!)
+g++ $ASAN_FLAGS bench/bench_cae_v8.cpp -o build/bench_cae_v8_asan & PIDS+=($!)
 for pid in "${PIDS[@]}"; do wait "$pid"; done
 
 export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
@@ -368,6 +411,7 @@ export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
 ./build/test_v5_oracle_asan
 ./build/test_v6_oracle_asan
 ./build/test_v7_oracle_asan
+./build/test_v8_oracle_asan
 ./build/bench_cae_asan --smoke
 ./build/bench_cae_v2_asan --smoke
 ./build/bench_cae_v3_asan --smoke
@@ -375,8 +419,9 @@ export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
 ./build/bench_cae_v5_asan --smoke
 ./build/bench_cae_v6_asan --smoke
 ./build/bench_cae_v7_asan --smoke
+./build/bench_cae_v8_asan --smoke
 
 echo ""
 echo "========================================================================"
-echo " ALL GATES PASSED (v1–v7 oracles, C ABI v7 + Python SDK, 0 warnings, 0 sanitizer errors)"
+echo " ALL GATES PASSED (v1–v8 oracles, C ABI v8 + Python SDK, 0 warnings, 0 sanitizer errors)"
 echo "========================================================================"

@@ -1,14 +1,45 @@
-# NorthStar-CAE v7.0.0
+# NorthStar-CAE v8.0.0
 
-**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Backwards-Compatible C ABI v7 (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: D2Q9 LBM Navier-Stokes & Karman Vortex Street, Structural Buckling Eigenvalue (Euler Columns & Kirchhoff Plates), 2D Airfoil Vortex-Panel Aerodynamics, 2D Acoustic / Ultrasonic NDT Wave Engine, Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
+**Hardware-Verified Multiphysics CAE Engine in C++20 (x86_64 AVX2+FMA + OpenMP) + Backwards-Compatible C ABI v8 (`libnorthstar_cae.so`) & Zero-Dep Python `ctypes` SDK: 3D CHT Pin-Fin Liquid-Cooled Cold-Plate, Coupled 2D Vibro-Acoustic Structural-Plate & Acoustic-Cavity, D2Q9 LBM Navier-Stokes & Karman Vortex Street, Structural Buckling Eigenvalue (Euler Columns & Kirchhoff Plates), 2D Airfoil Vortex-Panel Aerodynamics, 2D Acoustic / Ultrasonic NDT Wave Engine, Coupled 1D FSI Micro-Channel (Aitken), 2D Coupled Thermo-Mechanical Cold-Plate, 1D Compressible Euler Shock-Tube (MUSCL-HLLC), 2D Maxwell Yee-Grid FDTD, 2D Total Lagrangian Nonlinear FEM, 2D CHT, 3D Hex8 FEM, 2D RF/Photonic Helmholtz, Incompressible CFD, 2D/3D Thermal Multigrid, Adjoint Topology Optimization & Structural Modal Vibration**
 
-NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every D2Q9 LBM Navier-Stokes Poiseuille/Karman flow solve, linearized structural buckling eigenpair (Euler columns & Kirchhoff plates), 2D airfoil vortex-panel potential-flow lift/pressure solve, 2D acoustic/ultrasonic NDT wavefield, coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against seven independent, SHA-256 locked FP64 physics oracles (`oracle/pde_oracle.hpp` pinned in `ORACLE.sha256`, `oracle/cfd_modal_oracle.hpp` pinned in `ORACLE_V2.sha256`, `oracle/cae_v3_oracle.hpp` pinned in `ORACLE_V3.sha256`, `oracle/cae_v4_oracle.hpp` pinned in `ORACLE_V4.sha256`, `oracle/cae_v5_oracle.hpp` pinned in `ORACLE_V5.sha256`, `oracle/cae_v6_oracle.hpp` pinned in `ORACLE_V6.sha256`, and `oracle/cae_v7_oracle.hpp` pinned in `ORACLE_V7.sha256`).
+NorthStar-CAE is a self-contained, zero-dependency C++20 computational engineering engine built under a strict **"No Self-Grading" Engineering Contract**: every 3D CHT cold-plate solve, coupled 2D vibro-acoustic frequency-response solve, D2Q9 LBM Navier-Stokes Poiseuille/Karman flow solve, linearized structural buckling eigenpair (Euler columns & Kirchhoff plates), 2D airfoil vortex-panel potential-flow lift/pressure solve, 2D acoustic/ultrasonic NDT wavefield, coupled FSI equilibrium, 2D thermo-mechanical thermal-stress solve, compressible shock-tube solve, 2D Maxwell FDTD wavefield, nonlinear large-deformation elasticity equilibrium, coupled CHT advection-diffusion solve, 2D incompressible CFD solve, 2D/3D thermal solve, 2D Q4 & 3D Hex8 elasticity FEM solve, 2D RF/photonic Helmholtz wavefield solve, modal eigenpair, and analytical adjoint sensitivity vector is verified against eight independent, SHA-256 locked FP64 physics oracles (`oracle/pde_oracle.hpp` pinned in `ORACLE.sha256`, `oracle/cfd_modal_oracle.hpp` pinned in `ORACLE_V2.sha256`, `oracle/cae_v3_oracle.hpp` pinned in `ORACLE_V3.sha256`, `oracle/cae_v4_oracle.hpp` pinned in `ORACLE_V4.sha256`, `oracle/cae_v5_oracle.hpp` pinned in `ORACLE_V5.sha256`, `oracle/cae_v6_oracle.hpp` pinned in `ORACLE_V6.sha256`, `oracle/cae_v7_oracle.hpp` pinned in `ORACLE_V7.sha256`, and `oracle/cae_v8_oracle.hpp` pinned in `ORACLE_V8.sha256`).
 
 ---
 
 ## Verified Silicon Results (`x86_64` Intel Xeon, 4 cores, AVX2+FMA, `g++ 13.3.0 -O3 -march=native -fopenmp`)
 
-> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json) through [`results/cae_v7_results.json`](results/cae_v7_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+> `measured_on_silicon: true` | `gpu_measured: false` | Telemetry: [`results/cae_v1_results.json`](results/cae_v1_results.json) through [`results/cae_v8_results.json`](results/cae_v8_results.json) | Interactive Zero-CDN Dashboard: [`site/index.html`](site/index.html)
+
+---
+
+### v8.0.0 Multiphysics Suite (3D CHT Pin-Fin Cold-Plate, Coupled 2D Vibro-Acoustic Cavity-Plate & C ABI v8)
+
+#### 1. `v19` AVX2+FMA+OpenMP 3D Conjugate Heat Transfer (CHT) Pin-Fin Liquid-Cooled AI Cold-Plate (`33×33×17`, `1,000 W`)
+
+3D Cartesian finite-volume CHT (`18,513` cells) with bottom `1,000 W` GPU die heat source, copper baseplate + 3D copper pin-fin array (`k = 390 W/(m·K)`), and liquid coolant channels (`k = 0.60 W/(m·K)`, `0.06 kg/s`) solved via **AVX2+FMA+OpenMP Zebra Z-Line-Preconditioned BiCGSTAB**:
+
+| Configuration | Grid | Time (ms) | Iters | Rel Residual `\|\|AT-b\|\|/\|\|b\|\|` | 3D Energy Conservation | Junction `T_max` | Oracle |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
+| **`v19` 3D Pin-Fin Cold-Plate** | `33×33×17` | **94.52** | 48 | `7.903e-12` | `2.464e-13` | **`166.27 °C`** (`-7.39 °C`) | **PASS** |
+| **`v19` Flat Copper Baseplate** | `33×33×17` | 74.39 | 39 | `4.81e-12` | `5.04e-13` | `173.65 °C` | **PASS** |
+| **Matched Speedup (`v0` GS vs `v19`)** | `21×21×11` | `2,825.15` → **`35.51`** | `48,650` → `32` | **`79.55×` speedup** | `< 1e-10` (both) | `T_out = 28.99 °C` | **PASS** |
+
+- Exact global 3D energy balance (`2.464e-13`), strict discrete maximum-principle monotonicity (`T_in = 25.00°C <= T(x,y,z) <= T_max`), and verified **`7.39°C` junction `T_max` reduction** for the 3D pin-fin array over a flat baseplate at identical `1,000 W` load and `0.06 kg/s` coolant mass flow.
+
+#### 2. `v20` Coupled 2D Vibro-Acoustic Structural-Plate & Acoustic-Cavity Engine (`50–800 Hz`, 64-Frequency OpenMP Sweep)
+
+Coupled Hermite cubic Euler-Bernoulli panel (`24` DOFs) + 2D `12×9` Q2 biquadratic acoustic cavity (`475` DOFs; `499` total coupled DOFs) with exact 3-point Gauss-Legendre interface matrix `C`, complex banded LU with block equilibration, and 4-core OpenMP sweep:
+
+| Configuration / Check | Key Result | Sweep Time / Speedup | Max Coupled Residual | Oracle |
+| :--- | :--- | ---: | ---: | :---: |
+| **Uncoupled Analytical Modes** | Plate `f_1 = 107.007 Hz` (`err = 3.256e-06`), Cavity `f_11 = 714.589 Hz` (`err = 7.727e-06`) | — | `< 1e-4` analytical | **PASS** |
+| **Betti-Maxwell Reciprocity** | Structural-to-acoustic vs acoustic-to-structural transfer `err = 1.034e-13` | — | `< 1e-11` | **PASS** |
+| **Baseline Panel (`7 mm`, `η_s = 0.015`)** | Peak SPL **`129.58 dB @ 419.05 Hz`** (mode splitting near `f_2 ≈ f_10 ≈ 428 Hz`) | **`199.06 ms`** (`2.54×` vs `505.88 ms` serial) | `7.386e-12` | **PASS** |
+| **Tuned Panel (`11 mm`, `η_s = 0.060`)** | Peak SPL **`120.68 dB @ 716.67 Hz`** (**`-8.90 dB` peak SPL reduction**) | `198 ms` (64/64 freqs) | `3.376e-12` | **PASS** |
+
+#### 3. Backwards-Compatible C ABI v8 (`lib/libnorthstar_cae.so`) & Zero-Dependency Python `ctypes` SDK
+
+Bumps `ns_cae_version() -> "8.0.0"` and `ns_cae_abi_version() -> 8`, preserves 100% of v5–v7 symbols, and exports **`ns_cae_cht_3d_coldplate`** and **`ns_cae_vibro_acoustic_sweep`**, with `tests/test_cabi_v5.py` (6/6), `tests/test_cabi_v6.py` (6/6), `tests/test_cabi_v7.py` (7/7), and `tests/test_cabi_v8.py` (7/7) all passing.
 
 ---
 
